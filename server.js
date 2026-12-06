@@ -55,6 +55,14 @@ const defaultRubrics = {
         { name: "Creativity", weight: 15 }
     ],
 
+    poster: [
+        { name: "Message and Topic Relevance", weight: 25 },
+        { name: "Visual Design and Layout", weight: 25 },
+        { name: "Readability and Typography", weight: 20 },
+        { name: "Creativity and Originality", weight: 15 },
+        { name: "Visual Impact and Audience Appeal", weight: 15 }
+    ],
+
     essay: [
         { name: "Thesis and Main Idea", weight: 25 },
         { name: "Organization and Coherence", weight: 20 },
@@ -135,20 +143,21 @@ app.post("/evaluate", upload.single("image"), async (req, res) => {
             });
         }
 
-        if (!["slogan", "essay", "infographic"].includes(type)) {
+        if (!["slogan", "essay", "infographic", "poster"].includes(type)) {
             return res.status(400).json({
                 error: "Invalid output type."
             });
         }
 
-        if (type === "infographic" && !req.file) {
+        const imageOutput = ["infographic", "poster"].includes(type);
+
+        if (imageOutput && !req.file) {
             return res.status(400).json({
                 error: "Please upload an infographic image."
             });
         }
 
-        if (type !== "infographic" &&
-            (!submission || !submission.trim())) {
+        if (!imageOutput && (!submission || !submission.trim())) {
             return res.status(400).json({
                 error: "Please provide the student's written output."
             });
@@ -228,15 +237,18 @@ ASSESSMENT RULES:
    the learning objectives.
 10. For infographics, evaluate visible information, design,
     organization, readability, and communication.
-11. If an image or written submission is unreadable or incomplete,
+11. For posters, evaluate the main message, relevance to the topic,
+    visual hierarchy, layout, typography, readability, creativity,
+    and how effectively the design communicates with its audience.
+12. If an image or written submission is unreadable or incomplete,
     explain the limitation and avoid pretending to assess missing content.
-12. Suggested revisions must preserve the student's own ideas.
-13. Do not provide a perfect score without sufficient evidence.
+13. Suggested revisions must preserve the student's own ideas.
+14. Do not provide a perfect score without sufficient evidence.
 `;
 
         const content = [{ text: instructions }];
 
-        if (type === "infographic") {
+        if (imageOutput) {
             const imageBase64 =
                 req.file.buffer.toString("base64");
 
