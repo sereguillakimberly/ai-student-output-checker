@@ -149,6 +149,11 @@ button:disabled {
 }
 
 #imageArea { display: none; }
+.camera-controls { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.camera-controls button { margin-top:0; }
+#cameraPreview { display:none; width:100%; max-width:640px; max-height:420px; margin-top:14px; border-radius:8px; background:#0f172a; }
+.camera-help { margin-top:8px; color:var(--muted); font-size:13px; }
+
 
 #preview {
     display: none;
@@ -429,6 +434,14 @@ footer {
                     name="image"
                     accept="image/png,image/jpeg,image/webp">
 
+                <div class="camera-controls no-print">
+                    <button type="button" class="action" id="startCameraButton">OPEN CAMERA</button>
+                    <button type="button" class="action secondary" id="captureButton" disabled>CAPTURE PHOTO</button>
+                    <button type="button" class="action secondary" id="stopCameraButton" disabled>CLOSE CAMERA</button>
+                </div>
+                <p class="camera-help">Use your device camera to photograph the student's infographic. Camera access requires permission and a secure connection (HTTPS or localhost).</p>
+                <video id="cameraPreview" autoplay playsinline muted></video>
+                <canvas id="cameraCanvas" hidden></canvas>
                 <img id="preview" alt="Infographic preview">
 
             </div>
@@ -710,6 +723,75 @@ function updateOutputType() {
 }
 
 outputType.addEventListener("change", updateOutputType);
+
+
+// CAMERA SCANNER
+const cameraPreview = document.getElementById("cameraPreview");
+const cameraCanvas = document.getElementById("cameraCanvas");
+const startCameraButton = document.getElementById("startCameraButton");
+const captureButton = document.getElementById("captureButton");
+const stopCameraButton = document.getElementById("stopCameraButton");
+let cameraStream = null;
+
+async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Camera access is unavailable. Open this site using HTTPS or localhost, or upload an image instead.");
+        return;
+    }
+    try {
+        stopCamera();
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        cameraPreview.srcObject = cameraStream;
+        cameraPreview.style.display = "block";
+        await cameraPreview.play();
+        captureButton.disabled = false;
+        stopCameraButton.disabled = false;
+        startCameraButton.disabled = true;
+    } catch (error) {
+        stopCamera();
+        alert(error.name === "NotAllowedError"
+            ? "Camera permission was denied. Allow camera access in your browser settings and try again."
+            : "Could not open the camera. Check that it is connected and not being used by another app.");
+    }
+}
+
+function stopCamera() {
+    if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+    cameraPreview.srcObject = null;
+    cameraPreview.style.display = "none";
+    captureButton.disabled = true;
+    stopCameraButton.disabled = true;
+    startCameraButton.disabled = false;
+}
+
+function capturePhoto() {
+    if (!cameraStream || !cameraPreview.videoWidth) return;
+    cameraCanvas.width = cameraPreview.videoWidth;
+    cameraCanvas.height = cameraPreview.videoHeight;
+    const context = cameraCanvas.getContext("2d");
+    context.drawImage(cameraPreview, 0, 0, cameraCanvas.width, cameraCanvas.height);
+    cameraCanvas.toBlob(blob => {
+        if (!blob) {
+            alert("The photo could not be captured. Please try again.");
+            return;
+        }
+        const photo = new File([blob], "camera-scan.jpg", { type: "image/jpeg" });
+        const transfer = new DataTransfer();
+        transfer.items.add(photo);
+        imageFile.files = transfer.files;
+        imageFile.dispatchEvent(new Event("change", { bubbles: true }));
+        stopCamera();
+    }, "image/jpeg", 0.9);
+}
+
+startCameraButton.addEventListener("click", startCamera);
+captureButton.addEventListener("click", capturePhoto);
+stopCameraButton.addEventListener("click", stopCamera);
+window.addEventListener("pagehide", stopCamera);
 
 // IMAGE PREVIEW
 
