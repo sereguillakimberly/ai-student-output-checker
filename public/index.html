@@ -151,6 +151,14 @@ button:disabled {
 #imageArea { display: none; }
 .camera-controls { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
 .camera-controls button { margin-top:0; }
+
+#voiceRecorder { display:none; margin-top:12px; padding:14px; border:1px solid var(--border); border-radius:8px; background:#f8fafc; }
+.voice-controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.voice-controls button { margin-top:0; }
+#voiceLanguage { width:auto; min-width:180px; margin:0; }
+#voiceStatus { margin:10px 0 0; color:var(--muted); font-size:13px; }
+#voiceStatus.recording { color:#b91c1c; font-weight:bold; }
+
 #cameraPreview { display:none; width:100%; max-width:640px; max-height:420px; margin-top:14px; border-radius:8px; background:#0f172a; }
 .camera-help { margin-top:8px; color:var(--muted); font-size:13px; }
 
@@ -424,6 +432,21 @@ footer {
                 <label>Student's Written Output *</label>
                 <textarea name="submission" id="submission"
                     placeholder="Paste the student's slogan or essay..."></textarea>
+
+                <div id="voiceRecorder">
+                    <strong>Essay Voice Dictation</strong>
+                    <p class="camera-help">Allow microphone access, then speak clearly. Your speech will be converted into editable text in the essay box; audio is not saved.</p>
+                    <div class="voice-controls no-print">
+                        <select id="voiceLanguage" aria-label="Dictation language">
+                            <option value="en-PH">English (Philippines)</option>
+                            <option value="fil-PH">Filipino</option>
+                            <option value="en-US">English (United States)</option>
+                        </select>
+                        <button type="button" class="action" id="startVoiceButton">START DICTATION</button>
+                        <button type="button" class="action secondary" id="stopVoiceButton" disabled>STOP</button>
+                    </div>
+                    <p id="voiceStatus" role="status" aria-live="polite">Dictation is ready.</p>
+                </div>
 
             </div>
 
@@ -726,7 +749,10 @@ const imageFile = document.getElementById("imageFile");
 function updateOutputType() {
     const imageOutput = ["infographic", "poster"].includes(outputType.value);
     const isPoster = outputType.value === "poster";
+    const isEssay = outputType.value === "essay";
 
+    document.getElementById("voiceRecorder").style.display = isEssay ? "block" : "none";
+    if (!isEssay) stopVoiceDictation();
     textArea.style.display = imageOutput ? "none" : "block";
     imageArea.style.display = imageOutput ? "block" : "none";
 
@@ -743,6 +769,88 @@ function updateOutputType() {
 }
 
 outputType.addEventListener("change", updateOutputType);
+
+// ESSAY VOICE DICTATION (browser speech recognition)
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const startVoiceButton = document.getElementById("startVoiceButton");
+const stopVoiceButton = document.getElementById("stopVoiceButton");
+const voiceLanguage = document.getElementById("voiceLanguage");
+const voiceStatus = document.getElementById("voiceStatus");
+const submissionField = document.getElementById("submission");
+let voiceRecognition = null;
+let voiceIsRecording = false;
+
+if (!SpeechRecognition) {
+    startVoiceButton.disabled = true;
+    voiceStatus.textContent = "Voice dictation is not supported in this browser. Use the latest Google Chrome or Microsoft Edge, or type/paste the essay instead.";
+}
+
+function startVoiceDictation() {
+    if (!SpeechRecognition || voiceIsRecording) return;
+    try {
+        voiceRecognition = new SpeechRecognition();
+        voiceRecognition.lang = voiceLanguage.value;
+        voiceRecognition.continuous = true;
+        voiceRecognition.interimResults = true;
+        voiceRecognition.onstart = () => {
+            voiceIsRecording = true;
+            startVoiceButton.disabled = true;
+            stopVoiceButton.disabled = false;
+            voiceStatus.textContent = "Listening… Speak clearly. Select Stop when finished.";
+            voiceStatus.classList.add("recording");
+        };
+        voiceRecognition.onresult = event => {
+            let finalText = "";
+            let interimText = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const phrase = event.results[i][0].transcript;
+                if (event.results[i].isFinal) finalText += phrase;
+                else interimText += phrase;
+            }
+            if (finalText.trim()) {
+                const existing = submissionField.value.trim();
+                submissionField.value = existing
+                    ? existing + (/[.!?]$/.test(existing) ? " " : ". ") + finalText.trim()
+                    : finalText.trim();
+                submissionField.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+            voiceStatus.textContent = interimText
+                ? "Hearing: " + interimText
+                : "Listening… Speak clearly. Select Stop when finished.";
+        };
+        voiceRecognition.onerror = event => {
+            const messages = {
+                "not-allowed": "Microphone permission was denied. Allow microphone access in your browser settings.",
+                "no-speech": "No speech was detected. Try speaking closer to the microphone.",
+                "audio-capture": "No microphone was found. Check your microphone connection."
+            };
+            voiceStatus.textContent = messages[event.error] || "Dictation error: " + event.error + ". You can try again or type the essay.";
+        };
+        voiceRecognition.onend = () => {
+            voiceIsRecording = false;
+            startVoiceButton.disabled = !SpeechRecognition;
+            stopVoiceButton.disabled = true;
+            voiceStatus.classList.remove("recording");
+            if (voiceStatus.textContent.startsWith("Listening") || voiceStatus.textContent.startsWith("Hearing")) {
+                voiceStatus.textContent = "Dictation stopped. Review and edit the transcribed essay before evaluating.";
+            }
+        };
+        voiceRecognition.start();
+    } catch (error) {
+        voiceStatus.textContent = "Could not start dictation. Check microphone permission and try again.";
+    }
+}
+
+function stopVoiceDictation() {
+    if (voiceRecognition && voiceIsRecording) voiceRecognition.stop();
+    voiceIsRecording = false;
+    startVoiceButton.disabled = !SpeechRecognition;
+    stopVoiceButton.disabled = true;
+    voiceStatus.classList.remove("recording");
+}
+
+startVoiceButton.addEventListener("click", startVoiceDictation);
+stopVoiceButton.addEventListener("click", stopVoiceDictation);
 
 
 // CAMERA SCANNER
