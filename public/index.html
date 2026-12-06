@@ -415,6 +415,7 @@ footer {
             <select name="type" id="outputType">
                 <option value="slogan">Slogan</option>
                 <option value="infographic">Infographic</option>
+                <option value="poster">Poster</option>
                 <option value="essay">Essay</option>
             </select>
 
@@ -540,6 +541,7 @@ footer {
                 <option value="">All output types</option>
                 <option value="slogan">Slogan</option>
                 <option value="infographic">Infographic</option>
+                <option value="poster">Poster</option>
                 <option value="essay">Essay</option>
             </select>
         </div>
@@ -586,6 +588,7 @@ footer {
         <select id="rubricType">
             <option value="slogan">Slogan</option>
             <option value="infographic">Infographic</option>
+            <option value="poster">Poster</option>
             <option value="essay">Essay</option>
         </select>
 
@@ -673,6 +676,14 @@ const defaultRubrics = {
         { name: "Creativity", weight: 15 }
     ],
 
+    poster: [
+        { name: "Message and Topic Relevance", weight: 25 },
+        { name: "Visual Design and Layout", weight: 25 },
+        { name: "Readability and Typography", weight: 20 },
+        { name: "Creativity and Originality", weight: 15 },
+        { name: "Visual Impact and Audience Appeal", weight: 15 }
+    ],
+
     essay: [
         { name: "Thesis and Main Idea", weight: 25 },
         { name: "Organization and Coherence", weight: 20 },
@@ -682,9 +693,11 @@ const defaultRubrics = {
     ]
 };
 
-let rubrics = JSON.parse(
-    localStorage.getItem("teacherRubrics")
-) || JSON.parse(JSON.stringify(defaultRubrics));
+const savedRubrics = JSON.parse(localStorage.getItem("teacherRubrics") || "null");
+let rubrics = {
+    ...JSON.parse(JSON.stringify(defaultRubrics)),
+    ...(savedRubrics || {})
+};
 
 let currentResult = null;
 
@@ -711,13 +724,20 @@ const imageArea = document.getElementById("imageArea");
 const imageFile = document.getElementById("imageFile");
 
 function updateOutputType() {
-    const infographic = outputType.value === "infographic";
+    const imageOutput = ["infographic", "poster"].includes(outputType.value);
+    const isPoster = outputType.value === "poster";
 
-    textArea.style.display = infographic ? "none" : "block";
-    imageArea.style.display = infographic ? "block" : "none";
+    textArea.style.display = imageOutput ? "none" : "block";
+    imageArea.style.display = imageOutput ? "block" : "none";
 
-    document.getElementById("submission").required = !infographic;
-    imageFile.required = infographic;
+    document.getElementById("submission").required = !imageOutput;
+    imageFile.required = imageOutput;
+    imageArea.querySelector("label").textContent = isPoster
+        ? "Upload Student Poster *"
+        : "Upload Student Infographic *";
+    document.getElementById("preview").alt = isPoster
+        ? "Student poster preview"
+        : "Infographic preview";
 
     updateRubricPreview();
 }
@@ -948,7 +968,7 @@ form.addEventListener("submit", async event => {
         const data = new FormData(form);
         const type = outputType.value;
 
-        if (type === "infographic") {
+        if (["infographic", "poster"].includes(type)) {
             data.delete("submission");
             data.set("image", imageFile.files[0]);
         } else {
