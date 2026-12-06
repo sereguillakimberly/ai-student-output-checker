@@ -19,6 +19,8 @@ const ai = new GoogleGenAI({
 app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json({ limit: "1mb" }));
 
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 8 * 1024 * 1024 },
@@ -251,12 +253,11 @@ ASSESSMENT RULES:
         }
 
         const response = await ai.models.generateContent({
-            model: process.env.GEMINI_MODEL || "gemini-2.5-flash-lite",
+            model: MODEL,
             contents: [{ role: "user", parts: content }],
             config: {
                 responseMimeType: "application/json",
-                responseJsonSchema: resultSchema,
-                temperature: 0.2
+                responseSchema: resultSchema,
             }
         });
 
