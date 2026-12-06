@@ -1,0 +1,1166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Student Output Checker - Teacher Edition</title>
+
+<style>
+:root {
+    --navy: #17365d;
+    --blue: #2563eb;
+    --bg: #f1f5f9;
+    --white: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+header {
+    background: var(--navy);
+    color: white;
+    padding: 20px 28px;
+}
+
+header h1 { margin: 0 0 5px; }
+
+.layout {
+    display: flex;
+    min-height: calc(100vh - 85px);
+}
+
+.sidebar {
+    width: 225px;
+    flex-shrink: 0;
+    background: #102844;
+    padding: 20px 12px;
+}
+
+.sidebar button {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: #dbeafe;
+    padding: 13px;
+    margin-bottom: 6px;
+    border-radius: 7px;
+    border: 0;
+    cursor: pointer;
+}
+
+.sidebar button.active,
+.sidebar button:hover {
+    background: #274a70;
+    color: white;
+}
+
+main {
+    flex: 1;
+    min-width: 0;
+    padding: 25px;
+    max-width: 1200px;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+h2 { color: var(--navy); }
+
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.stat-number {
+    font-size: 30px;
+    font-weight: bold;
+    color: var(--navy);
+    margin-top: 8px;
+}
+
+.muted { color: var(--muted); font-size: 13px; }
+
+label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+input, select, textarea {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 7px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font: inherit;
+    background: white;
+}
+
+textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+button.action {
+    background: var(--navy);
+    color: white;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+button.secondary {
+    background: #e2e8f0;
+    color: var(--text);
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.grid-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+#imageArea { display: none; }
+
+#preview {
+    display: none;
+    max-width: 100%;
+    max-height: 350px;
+    margin-top: 15px;
+    border-radius: 8px;
+}
+
+#status {
+    margin-top: 14px;
+    font-weight: bold;
+}
+
+#result { display: none; }
+
+.score-box {
+    background: #eaf2ff;
+    text-align: center;
+    padding: 25px;
+    border-radius: 10px;
+}
+
+.score {
+    font-size: 48px;
+    font-weight: bold;
+    color: var(--navy);
+}
+
+.criterion {
+    padding: 14px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+.criterion small { color: var(--muted); }
+
+.tag {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-radius: 20px;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+th { background: #f8fafc; }
+
+.rubric-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 40px;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.feedback-box {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 15px;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    padding: 20px;
+}
+
+@media(max-width: 750px) {
+    .layout { display: block; }
+    .sidebar {
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
+        padding: 8px;
+    }
+    .sidebar button {
+        width: auto;
+        white-space: nowrap;
+    }
+    main { padding: 14px; }
+    .stats { grid-template-columns: 1fr; }
+    .grid-two { grid-template-columns: 1fr; }
+}
+
+@media print {
+    header, .sidebar, footer, #assessmentForm,
+    .no-print, #status { display: none !important; }
+
+    body { background: white; }
+    main { padding: 0; }
+    .page { display: none !important; }
+    #assessmentPage { display: block !important; }
+    #result { display: block !important; }
+    .card { box-shadow: none; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>AI STUDENT OUTPUT CHECKER</h1>
+    <div>Teacher Edition | Intelligent Assessment System</div>
+</header>
+
+<div class="layout">
+
+<nav class="sidebar no-print">
+    <button class="active" data-page="dashboardPage">
+        📊 Dashboard
+    </button>
+
+    <button data-page="assessmentPage">
+        🧠 New Assessment
+    </button>
+
+    <button data-page="historyPage">
+        📁 Assessment History
+    </button>
+
+    <button data-page="rubricPage">
+        📋 Rubric Settings
+    </button>
+</nav>
+
+<main>
+
+<!-- DASHBOARD -->
+
+<section id="dashboardPage" class="page active">
+
+    <h2>Teacher Dashboard</h2>
+    <p class="muted">Overview of your student assessments.</p>
+
+    <div class="stats">
+
+        <div class="card">
+            <div class="muted">Total Assessments</div>
+            <div class="stat-number" id="totalAssessments">0</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Average Score</div>
+            <div class="stat-number" id="averageScore">0%</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Outstanding Results</div>
+            <div class="stat-number" id="outstandingCount">0</div>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <h3>Recent Assessments</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Grade</th>
+                        <th>Output</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody id="recentTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+<!-- ASSESSMENT -->
+
+<section id="assessmentPage" class="page">
+
+    <h2>New AI Assessment</h2>
+
+    <div class="card">
+
+        <form id="assessmentForm">
+
+            <h3>Teacher Information</h3>
+
+            <label>Teacher Name</label>
+            <input name="teacher" placeholder="Enter teacher name">
+
+            <h3>Student Information</h3>
+
+            <div class="grid-two">
+
+                <div>
+                    <label>Student Name *</label>
+                    <input name="student" required>
+                </div>
+
+                <div>
+                    <label>Grade Level *</label>
+                    <select name="gradeLevel" required>
+                        <option value="">Select grade level</option>
+                        <option>Kindergarten</option>
+                        <option>Grade 1</option>
+                        <option>Grade 2</option>
+                        <option>Grade 3</option>
+                        <option>Grade 4</option>
+                        <option>Grade 5</option>
+                        <option>Grade 6</option>
+                        <option>Grade 7</option>
+                        <option>Grade 8</option>
+                        <option>Grade 9</option>
+                        <option>Grade 10</option>
+                        <option>Grade 11</option>
+                        <option>Grade 12</option>
+                        <option>College - 1st Year</option>
+                        <option>College - 2nd Year</option>
+                        <option>College - 3rd Year</option>
+                        <option>College - 4th Year</option>
+                        <option>College - Other</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Section *</label>
+                    <input name="section" required>
+                </div>
+
+                <div>
+                    <label>Subject *</label>
+                    <input name="subject" required
+                        placeholder="e.g. English, Science">
+                </div>
+
+            </div>
+
+            <label>Activity / Assigned Topic *</label>
+            <input name="topic" required
+                placeholder="Describe the assignment topic">
+
+            <label>Type of Student Output *</label>
+            <select name="type" id="outputType">
+                <option value="slogan">Slogan</option>
+                <option value="infographic">Infographic</option>
+                <option value="essay">Essay</option>
+            </select>
+
+            <div id="textArea">
+
+                <label>Student's Written Output *</label>
+                <textarea name="submission" id="submission"
+                    placeholder="Paste the student's slogan or essay..."></textarea>
+
+            </div>
+
+            <div id="imageArea">
+
+                <label>Upload Student Infographic *</label>
+
+                <input type="file" id="imageFile"
+                    name="image"
+                    accept="image/png,image/jpeg,image/webp">
+
+                <img id="preview" alt="Infographic preview">
+
+            </div>
+
+            <div class="card">
+                <h3>Assessment Rubric</h3>
+                <p class="muted">
+                    The selected rubric will be sent to the AI evaluator.
+                    Customize the criteria under Rubric Settings.
+                </p>
+                <div id="rubricPreview"></div>
+            </div>
+
+            <button type="submit" class="action" id="evaluateButton">
+                EVALUATE STUDENT OUTPUT WITH AI
+            </button>
+
+        </form>
+
+        <p id="status" role="status"></p>
+
+    </div>
+
+    <!-- AI REPORT -->
+
+    <div id="result">
+
+        <div class="card">
+
+            <h2>AI Assessment Report</h2>
+
+            <p id="studentInfo"></p>
+
+            <div class="score-box">
+                <div class="score" id="score"></div>
+                <h3 id="performance"></h3>
+                <p>Weighted assessment result</p>
+            </div>
+
+            <h3>Criterion-by-Criterion Evaluation</h3>
+            <div id="criteria"></div>
+
+            <div class="feedback-box">
+                <h3>Student Strengths</h3>
+                <ul id="strengths"></ul>
+            </div>
+
+            <div class="feedback-box">
+                <h3>Areas for Improvement</h3>
+                <ul id="improvements"></ul>
+            </div>
+
+            <div class="feedback-box">
+                <h3>AI General Feedback</h3>
+                <p id="overall"></p>
+            </div>
+
+            <div class="feedback-box">
+                <h3>Suggested Revision</h3>
+                <p id="revision"></p>
+            </div>
+
+            <p class="muted">
+                AI-generated assessment. Teacher review and approval
+                are required before using the result as a final grade.
+            </p>
+
+            <button class="action no-print" onclick="printReport()">
+                PRINT ASSESSMENT REPORT
+            </button>
+
+            <button class="action secondary no-print"
+                onclick="saveAssessment()">
+                SAVE ASSESSMENT
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- HISTORY -->
+
+<section id="historyPage" class="page">
+
+    <h2>Assessment History</h2>
+
+    <div class="card">
+
+        <div class="grid-two">
+            <input id="historySearch"
+                placeholder="Search student or topic...">
+
+            <select id="historyFilter">
+                <option value="">All output types</option>
+                <option value="slogan">Slogan</option>
+                <option value="infographic">Infographic</option>
+                <option value="essay">Essay</option>
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Student</th>
+                        <th>Grade</th>
+                        <th>Output</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTable"></tbody>
+            </table>
+        </div>
+
+        <button class="action" onclick="exportCSV()">
+            EXPORT CSV
+        </button>
+
+    </div>
+
+</section>
+
+<!-- RUBRIC SETTINGS -->
+
+<section id="rubricPage" class="page">
+
+    <h2>Rubric Settings</h2>
+
+    <div class="card">
+
+        <p>
+            Select an output type and customize the assessment
+            criteria. The weights must total 100%.
+        </p>
+
+        <label>Output Type</label>
+        <select id="rubricType">
+            <option value="slogan">Slogan</option>
+            <option value="infographic">Infographic</option>
+            <option value="essay">Essay</option>
+        </select>
+
+        <div id="rubricEditor"></div>
+
+        <button class="action" onclick="addCriterion()">
+            + ADD CRITERION
+        </button>
+
+        <button class="action" onclick="saveRubric()">
+            SAVE RUBRIC
+        </button>
+
+        <button class="action secondary" onclick="resetRubric()">
+            RESTORE DEFAULT RUBRIC
+        </button>
+
+        <p id="rubricStatus" role="status"></p>
+
+    </div>
+
+    <div class="card">
+        <h3>Scoring Guide</h3>
+        <p>4 - Excellent (100%)</p>
+        <p>3 - Proficient (85%)</p>
+        <p>2 - Developing (75%)</p>
+        <p>1 - Beginning (60%)</p>
+    </div>
+
+</section>
+
+</main>
+</div>
+
+<footer>
+    AI Student Output Checker | Teacher Assessment Platform
+</footer>
+
+<script>
+
+// NAVIGATION
+
+document.querySelectorAll("[data-page]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll(".sidebar button")
+            .forEach(b => b.classList.remove("active"));
+
+        document.querySelectorAll(".page")
+            .forEach(p => p.classList.remove("active"));
+
+        button.classList.add("active");
+
+        document.getElementById(button.dataset.page)
+            .classList.add("active");
+
+        if (button.dataset.page === "dashboardPage") {
+            updateDashboard();
+        }
+
+        if (button.dataset.page === "historyPage") {
+            updateHistory();
+        }
+
+        if (button.dataset.page === "rubricPage") {
+            loadRubricEditor();
+        }
+    });
+});
+
+// DEFAULT RUBRICS
+
+const defaultRubrics = {
+    slogan: [
+        { name: "Topic Relevance", weight: 30 },
+        { name: "Creativity and Originality", weight: 25 },
+        { name: "Clarity of Message", weight: 25 },
+        { name: "Impact and Memorability", weight: 20 }
+    ],
+
+    infographic: [
+        { name: "Accuracy of Information", weight: 25 },
+        { name: "Organization of Content", weight: 20 },
+        { name: "Visual Presentation", weight: 20 },
+        { name: "Readability", weight: 20 },
+        { name: "Creativity", weight: 15 }
+    ],
+
+    essay: [
+        { name: "Thesis and Main Idea", weight: 25 },
+        { name: "Organization and Coherence", weight: 20 },
+        { name: "Supporting Details", weight: 25 },
+        { name: "Grammar and Mechanics", weight: 15 },
+        { name: "Relevance and Depth", weight: 15 }
+    ]
+};
+
+let rubrics = JSON.parse(
+    localStorage.getItem("teacherRubrics")
+) || JSON.parse(JSON.stringify(defaultRubrics));
+
+let currentResult = null;
+
+// HISTORY STORAGE
+
+function getRecords() {
+    return JSON.parse(
+        localStorage.getItem("assessmentRecords") || "[]"
+    );
+}
+
+function setRecords(records) {
+    localStorage.setItem(
+        "assessmentRecords",
+        JSON.stringify(records)
+    );
+}
+
+// OUTPUT TYPE
+
+const outputType = document.getElementById("outputType");
+const textArea = document.getElementById("textArea");
+const imageArea = document.getElementById("imageArea");
+const imageFile = document.getElementById("imageFile");
+
+function updateOutputType() {
+    const infographic = outputType.value === "infographic";
+
+    textArea.style.display = infographic ? "none" : "block";
+    imageArea.style.display = infographic ? "block" : "none";
+
+    document.getElementById("submission").required = !infographic;
+    imageFile.required = infographic;
+
+    updateRubricPreview();
+}
+
+outputType.addEventListener("change", updateOutputType);
+
+// IMAGE PREVIEW
+
+imageFile.addEventListener("change", () => {
+    const file = imageFile.files[0];
+
+    document.getElementById("preview").style.display = "none";
+
+    if (!file) return;
+
+    if (file.size > 8 * 1024 * 1024) {
+        alert("Maximum image size is 8 MB.");
+        imageFile.value = "";
+        return;
+    }
+
+    document.getElementById("preview").src =
+        URL.createObjectURL(file);
+
+    document.getElementById("preview").style.display = "block";
+});
+
+// RUBRIC PREVIEW
+
+function updateRubricPreview() {
+    const type = outputType.value;
+
+    const container = document.getElementById("rubricPreview");
+    container.replaceChildren();
+
+    rubrics[type].forEach(item => {
+        const p = document.createElement("p");
+        p.textContent = `${item.name} — ${item.weight}%`;
+        container.appendChild(p);
+    });
+}
+
+// CUSTOM RUBRIC EDITOR
+
+const rubricType = document.getElementById("rubricType");
+
+function loadRubricEditor() {
+    const editor = document.getElementById("rubricEditor");
+    editor.replaceChildren();
+
+    rubrics[rubricType.value].forEach(item => {
+        addCriterionRow(item.name, item.weight);
+    });
+}
+
+rubricType.addEventListener("change", loadRubricEditor);
+
+function addCriterionRow(name = "", weight = 10) {
+    const row = document.createElement("div");
+    row.className = "rubric-row";
+
+    const nameInput = document.createElement("input");
+    nameInput.className = "criterionName";
+    nameInput.placeholder = "Criterion name";
+    nameInput.value = name;
+
+    const weightInput = document.createElement("input");
+    weightInput.className = "criterionWeight";
+    weightInput.type = "number";
+    weightInput.min = "1";
+    weightInput.max = "100";
+    weightInput.value = weight;
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.textContent = "✕";
+    removeButton.className = "secondary";
+    removeButton.onclick = () => row.remove();
+
+    row.append(nameInput, weightInput, removeButton);
+
+    document.getElementById("rubricEditor").appendChild(row);
+}
+
+function addCriterion() {
+    if (document.querySelectorAll(".rubric-row").length >= 10) {
+        alert("Maximum of 10 criteria allowed.");
+        return;
+    }
+
+    addCriterionRow("", 10);
+}
+
+function saveRubric() {
+    const rows = document.querySelectorAll(".rubric-row");
+
+    const items = Array.from(rows).map(row => ({
+        name: row.querySelector(".criterionName").value.trim(),
+        weight: Number(row.querySelector(".criterionWeight").value)
+    }));
+
+    const total = items.reduce((sum, item) => sum + item.weight, 0);
+
+    if (
+        items.length < 2 ||
+        items.length > 10 ||
+        items.some(item =>
+            !item.name || !Number.isFinite(item.weight) ||
+            item.weight <= 0
+        ) ||
+        total !== 100
+    ) {
+        document.getElementById("rubricStatus").textContent =
+            "Enter 2–10 valid criteria with weights totaling exactly 100%.";
+        return;
+    }
+
+    rubrics[rubricType.value] = items;
+
+    localStorage.setItem("teacherRubrics", JSON.stringify(rubrics));
+
+    document.getElementById("rubricStatus").textContent =
+        "Rubric saved successfully.";
+
+    updateRubricPreview();
+}
+
+function resetRubric() {
+    if (!confirm("Restore all default rubrics?")) return;
+
+    rubrics = JSON.parse(JSON.stringify(defaultRubrics));
+
+    localStorage.setItem("teacherRubrics", JSON.stringify(rubrics));
+
+    loadRubricEditor();
+    updateRubricPreview();
+
+    document.getElementById("rubricStatus").textContent =
+        "Default rubrics restored.";
+}
+
+// AI EVALUATION
+
+const form = document.getElementById("assessmentForm");
+
+form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = document.getElementById("evaluateButton");
+    const status = document.getElementById("status");
+
+    button.disabled = true;
+    button.textContent = "AI IS EVALUATING...";
+    status.textContent = "Analyzing student work. Please wait...";
+
+    document.getElementById("result").style.display = "none";
+
+    try {
+        const data = new FormData(form);
+        const type = outputType.value;
+
+        if (type === "infographic") {
+            data.delete("submission");
+            data.set("image", imageFile.files[0]);
+        } else {
+            data.delete("image");
+        }
+
+        data.set("rubric", JSON.stringify(rubrics[type]));
+
+        const response = await fetch("/evaluate", {
+            method: "POST",
+            body: data
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Evaluation failed.");
+        }
+
+        currentResult = result;
+
+        displayResult(result);
+
+        status.textContent = "AI assessment completed. Please review the report.";
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "EVALUATE STUDENT OUTPUT WITH AI";
+    }
+});
+
+// SAFE RESULT DISPLAY
+
+function addTextList(id, items) {
+    const list = document.getElementById(id);
+    list.replaceChildren();
+
+    items.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.appendChild(li);
+    });
+}
+
+function displayResult(data) {
+    document.getElementById("studentInfo").textContent =
+        `${data.student} | ${data.section} | ${data.gradeLevel}
+         | ${data.subject} | ${data.topic}`;
+
+    document.getElementById("score").textContent =
+        data.percentage + "%";
+
+    document.getElementById("performance").textContent =
+        data.performance;
+
+    const criteria = document.getElementById("criteria");
+    criteria.replaceChildren();
+
+    data.criteria.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "criterion";
+
+        const title = document.createElement("strong");
+        title.textContent =
+            `${item.name}: ${item.score}/4`;
+
+        const weight = document.createElement("small");
+        weight.textContent =
+            ` | Weight: ${data.rubric[index].weight}%`;
+
+        const explanation = document.createElement("p");
+        explanation.textContent = item.explanation;
+
+        card.append(title, weight, explanation);
+        criteria.appendChild(card);
+    });
+
+    addTextList("strengths", data.strengths);
+    addTextList("improvements", data.improvements);
+
+    document.getElementById("overall").textContent =
+        data.overall_feedback;
+
+    document.getElementById("revision").textContent =
+        data.suggested_revision;
+
+    document.getElementById("result").style.display = "block";
+
+    document.getElementById("result").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// SAVE ASSESSMENT
+
+function saveAssessment() {
+    if (!currentResult) return;
+
+    const records = getRecords();
+
+    const record = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        approved: false,
+        ...currentResult
+    };
+
+    records.unshift(record);
+
+    setRecords(records);
+
+    document.getElementById("status").textContent =
+        "Assessment saved to this browser.";
+
+    currentResult = null;
+
+    updateDashboard();
+}
+
+// PRINT
+
+function printReport() {
+    window.print();
+}
+
+// DASHBOARD
+
+function updateDashboard() {
+    const records = getRecords();
+
+    const average = records.length
+        ? records.reduce((sum, r) => sum + r.percentage, 0)
+            / records.length
+        : 0;
+
+    document.getElementById("totalAssessments").textContent =
+        records.length;
+
+    document.getElementById("averageScore").textContent =
+        average.toFixed(1) + "%";
+
+    document.getElementById("outstandingCount").textContent =
+        records.filter(r => r.percentage >= 90).length;
+
+    const table = document.getElementById("recentTable");
+    table.replaceChildren();
+
+    records.slice(0, 5).forEach(record => {
+        const tr = document.createElement("tr");
+
+        [
+            record.student,
+            record.gradeLevel,
+            record.type,
+            record.percentage + "%"
+        ].forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        table.appendChild(tr);
+    });
+}
+
+// HISTORY
+
+function updateHistory() {
+    const search = document.getElementById("historySearch")
+        .value.toLowerCase();
+
+    const filter = document.getElementById("historyFilter").value;
+
+    const records = getRecords().filter(record => {
+        const matchesSearch =
+            record.student.toLowerCase().includes(search) ||
+            record.topic.toLowerCase().includes(search);
+
+        const matchesFilter =
+            !filter || record.type === filter;
+
+        return matchesSearch && matchesFilter;
+    });
+
+    const table = document.getElementById("historyTable");
+    table.replaceChildren();
+
+    records.forEach(record => {
+        const tr = document.createElement("tr");
+
+        const values = [
+            new Date(record.date).toLocaleDateString(),
+            record.student,
+            record.gradeLevel,
+            record.type,
+            record.percentage + "%",
+            record.approved ? "Approved" : "For review"
+        ];
+
+        values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        const actionCell = document.createElement("td");
+        const view = document.createElement("button");
+
+        view.textContent = "View";
+        view.className = "action";
+        view.onclick = () => viewRecord(record.id);
+
+        actionCell.appendChild(view);
+        tr.appendChild(actionCell);
+
+        table.appendChild(tr);
+    });
+}
+
+function viewRecord(id) {
+    const record = getRecords().find(r => r.id === id);
+
+    if (!record) return;
+
+    currentResult = record;
+
+    document.querySelector('[data-page="assessmentPage"]').click();
+
+    displayResult(record);
+}
+
+document.getElementById("historySearch")
+    .addEventListener("input", updateHistory);
+
+document.getElementById("historyFilter")
+    .addEventListener("change", updateHistory);
+
+// CSV EXPORT
+
+function exportCSV() {
+    const records = getRecords();
+
+    if (!records.length) {
+        alert("No assessment records available.");
+        return;
+    }
+
+    const columns = [
+        "Date", "Student", "Section", "Grade",
+        "Subject", "Topic", "Output", "Score", "Performance"
+    ];
+
+    const rows = records.map(r => [
+        new Date(r.date).toLocaleDateString(),
+        r.student,
+        r.section,
+        r.gradeLevel,
+        r.subject,
+        r.topic,
+        r.type,
+        r.percentage,
+        r.performance
+    ]);
+
+    const escapeCSV = value =>
+        '"' + String(value ?? "").replace(/"/g, '""') + '"';
+
+    const csv = [
+        columns.map(escapeCSV).join(","),
+        ...rows.map(row => row.map(escapeCSV).join(","))
+    ].join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "student-assessment-records.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+
+// INITIALIZATION
+
+updateOutputType();
+updateDashboard();
+
+</script>
+
+</body>
+</html>
