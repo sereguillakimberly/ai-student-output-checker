@@ -7,10 +7,15 @@ const session = require("express-session");
 const PgSession = require("connect-pg-simple")(session);
 const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
+const { rateLimit } = require("express-rate-limit");
 const { GoogleGenAI } = require("@google/genai");
 const path = require("path");
 
 const app = express();
+
+if (process.env.RENDER && !process.env.SESSION_SECRET) {
+    throw new Error("SESSION_SECRET is required. Set a long random secret in Render environment variables.");
+}
 
 if (!process.env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY is missing from .env");
@@ -39,7 +44,7 @@ app.use(session({
     ...(pool ? { store: new PgSession({ pool, tableName: "user_sessions", createTableIfMissing: true }) } : {}),
     cookie: {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: process.env.NODE_ENV === "production" || process.env.RENDER === "true",
         sameSite: "lax",
         maxAge: 8 * 60 * 60 * 1000
     }
@@ -80,12 +85,14 @@ app.get("/index.html", requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.post("/api/register", async (req, res) => {
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
+
+app.post("/api/register", authLimiter, async (req, res) => {
     try {
         await ensureAuthDatabase();
         const email = String(req.body.email || "").trim().toLowerCase();
         const password = String(req.body.password || "");
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
             return res.status(400).json({ error: "Enter a valid email address." });
         }
         if (password.length < 10 || password.length > 128) {
@@ -109,7 +116,7 @@ app.post("/api/register", async (req, res) => {
     }
 });
 
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", authLimiter, async (req, res) => {
     try {
         await ensureAuthDatabase();
         const email = String(req.body.email || "").trim().toLowerCase();
@@ -143,7 +150,7 @@ app.post("/api/logout", requireAuth, (req, res) => {
         if (err) return res.status(500).json({ error: "Could not sign out. Please try again." });
         res.clearCookie("student_checker_session", {
             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
+            secure: process.env.NODE_ENV === "production" || process.env.RENDER === "true",
             sameSite: "lax"
         });
         res.json({ message: "Signed out." });
