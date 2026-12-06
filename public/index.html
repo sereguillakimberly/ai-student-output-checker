@@ -248,6 +248,11 @@ footer {
     padding: 20px;
 }
 
+.site-footer { text-align:center; color:var(--muted); padding:24px 16px; font-size:13px; }
+.copyright-mark { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; margin-bottom:9px; border:1px solid #cbd5e1; border-radius:999px; background:#fff; color:var(--navy); font-weight:700; letter-spacing:.2px; }
+.copyright-symbol { display:inline-grid; place-items:center; width:23px; height:23px; border-radius:50%; background:var(--navy); color:#fff; font-size:15px; }
+.copyright-year { margin-top:5px; font-size:11px; }
+
 @media(max-width: 750px) {
     .layout { display: block; }
     .sidebar {
@@ -646,8 +651,13 @@ footer {
 </main>
 </div>
 
-<footer>
-    AI Student Output Checker | Teacher Assessment Platform
+<footer class="site-footer">
+    <div class="copyright-mark" aria-label="Copyright Kimberly Y. Sereguilla">
+        <span class="copyright-symbol" aria-hidden="true">©</span>
+        <span class="copyright-name">Kimberly Y. Sereguilla</span>
+    </div>
+    <div>AI Student Output Checker | Teacher Assessment Platform</div>
+    <div class="copyright-year">All rights reserved · 2026</div>
 </footer>
 
 <script>
