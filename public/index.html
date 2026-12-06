@@ -31,6 +31,11 @@ header {
     color: white;
     padding: 20px 28px;
 }
+.app-header { display:flex; justify-content:space-between; align-items:center; gap:18px; }
+.account-tools { display:flex; align-items:center; gap:12px; font-size:13px; }
+.account-tools button { border:1px solid rgba(255,255,255,.65); border-radius:7px; padding:9px 13px; color:#fff; background:rgba(255,255,255,.12); cursor:pointer; font-weight:700; }
+.account-tools button:hover { background:rgba(255,255,255,.24); }
+@media(max-width:650px) { .app-header { align-items:flex-start; flex-direction:column; } .account-tools { width:100%; justify-content:space-between; } }
 
 header h1 { margin: 0 0 5px; }
 
@@ -286,9 +291,15 @@ footer {
 
 <body>
 
-<header>
-    <h1>AI STUDENT OUTPUT CHECKER</h1>
-    <div>Teacher Edition | Intelligent Assessment System</div>
+<header class="app-header">
+    <div>
+        <h1>AI STUDENT OUTPUT CHECKER</h1>
+        <div>Teacher Edition | Intelligent Assessment System</div>
+    </div>
+    <div class="account-tools">
+        <span id="signedInEmail">Signed in</span>
+        <button type="button" id="logoutButton">SIGN OUT</button>
+    </div>
 </header>
 
 <div class="layout">
@@ -736,17 +747,18 @@ let currentResult = null;
 
 // HISTORY STORAGE
 
+let activeAccountEmail = "loading";
+
+function recordsStorageKey() {
+    return "assessmentRecords:" + encodeURIComponent(activeAccountEmail);
+}
+
 function getRecords() {
-    return JSON.parse(
-        localStorage.getItem("assessmentRecords") || "[]"
-    );
+    return JSON.parse(localStorage.getItem(recordsStorageKey()) || "[]");
 }
 
 function setRecords(records) {
-    localStorage.setItem(
-        "assessmentRecords",
-        JSON.stringify(records)
-    );
+    localStorage.setItem(recordsStorageKey(), JSON.stringify(records));
 }
 
 // OUTPUT TYPE
@@ -1375,10 +1387,37 @@ function exportCSV() {
     URL.revokeObjectURL(url);
 }
 
-// INITIALIZATION
+// ACCOUNT SESSION AND INITIALIZATION
 
-updateOutputType();
-updateDashboard();
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    try {
+        await fetch("/api/logout", { method: "POST" });
+        window.location.replace("/login");
+    } catch {
+        alert("Could not sign out. Please try again.");
+    }
+});
+
+async function initializeAccount() {
+    try {
+        const response = await fetch("/api/me");
+        if (!response.ok) {
+            window.location.replace("/login");
+            return;
+        }
+        const data = await response.json();
+        activeAccountEmail = data.user.email;
+        document.getElementById("signedInEmail").textContent = data.user.email;
+        updateOutputType();
+        updateDashboard();
+        updateHistory();
+    } catch {
+        document.getElementById("status").textContent =
+            "Could not verify your sign-in. Please refresh the page.";
+    }
+}
+
+initializeAccount();
 
 </script>
 
