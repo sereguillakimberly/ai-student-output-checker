@@ -1,4 +1,3 @@
-
 {
   "name": "ai-student-output-checker-v2",
   "version": "2.0.0",
@@ -12,6 +11,6 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "multer": "^2.0.2",
-    "openai": "^5.12.2"
+    "@google/genai": "^2.32.0"
   }
 }
