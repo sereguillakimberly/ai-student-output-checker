@@ -3,6 +3,10 @@ require("dotenv").config();
 
 const express = require("express");
 const multer = require("multer");
+const session = require("express-session");
+const PgSession = require("connect-pg-simple")(session);
+const { Pool } = require("pg");
+const bcrypt = require("bcryptjs");
 const { GoogleGenAI } = require("@google/genai");
 const path = require("path");
 
@@ -16,8 +20,138 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 });
 
-app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json({ limit: "1mb" }));
+
+// Persistent teacher accounts and sessions (Render PostgreSQL).
+const pool = process.env.DATABASE_URL
+    ? new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: process.env.PGSSL === "false" ? false : { rejectUnauthorized: false }
+    })
+    : null;
+
+app.set("trust proxy", 1);
+app.use(session({
+    name: "student_checker_session",
+    secret: process.env.SESSION_SECRET || "development-only-change-this-secret",
+    resave: false,
+    saveUninitialized: false,
+    ...(pool ? { store: new PgSession({ pool, tableName: "user_sessions", createTableIfMissing: true }) } : {}),
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 8 * 60 * 60 * 1000
+    }
+}));
+
+async function ensureAuthDatabase() {
+    if (!pool) throw new Error("Teacher sign-in is not configured yet. Add DATABASE_URL in Render environment variables.");
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS teacher_users (
+            id BIGSERIAL PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+}
+
+function requireAuth(req, res, next) {
+    if (req.session && req.session.user) return next();
+    if (req.path.startsWith("/api/")) {
+        return res.status(401).json({ error: "Please sign in to continue." });
+    }
+    return res.redirect("/login");
+}
+
+app.get("/login", (req, res) => {
+    if (req.session.user) return res.redirect("/");
+    res.sendFile(path.join(__dirname, "public", "login.html"));
+});
+app.get("/register", (req, res) => {
+    if (req.session.user) return res.redirect("/");
+    res.sendFile(path.join(__dirname, "public", "login.html"));
+});
+app.get("/", requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+app.get("/index.html", requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+app.post("/api/register", async (req, res) => {
+    try {
+        await ensureAuthDatabase();
+        const email = String(req.body.email || "").trim().toLowerCase();
+        const password = String(req.body.password || "");
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+            return res.status(400).json({ error: "Enter a valid email address." });
+        }
+        if (password.length < 10 || password.length > 128) {
+            return res.status(400).json({ error: "Password must be 10 to 128 characters long." });
+        }
+        const passwordHash = await bcrypt.hash(password, 12);
+        const result = await pool.query(
+            "INSERT INTO teacher_users (email, password_hash) VALUES ($1, $2) RETURNING id, email",
+            [email, passwordHash]
+        );
+        await new Promise((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
+        req.session.user = { id: result.rows[0].id, email: result.rows[0].email };
+        return req.session.save(err => {
+            if (err) return res.status(500).json({ error: "Account created, but sign-in could not be started. Please sign in." });
+            res.status(201).json({ message: "Account created.", user: req.session.user });
+        });
+    } catch (error) {
+        if (error.code === "23505") return res.status(409).json({ error: "An account with this email already exists. Please sign in instead." });
+        console.error("Registration error:", error.message);
+        res.status(503).json({ error: error.message.includes("DATABASE_URL") ? error.message : "Could not create your account. Please try again." });
+    }
+});
+
+app.post("/api/login", async (req, res) => {
+    try {
+        await ensureAuthDatabase();
+        const email = String(req.body.email || "").trim().toLowerCase();
+        const password = String(req.body.password || "");
+        const result = await pool.query(
+            "SELECT id, email, password_hash FROM teacher_users WHERE email = $1",
+            [email]
+        );
+        const user = result.rows[0];
+        if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+            return res.status(401).json({ error: "Incorrect email or password." });
+        }
+        await new Promise((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
+        req.session.user = { id: user.id, email: user.email };
+        req.session.save(err => {
+            if (err) return res.status(500).json({ error: "Could not start your session. Please try again." });
+            res.json({ message: "Signed in.", user: req.session.user });
+        });
+    } catch (error) {
+        console.error("Login error:", error.message);
+        res.status(503).json({ error: error.message.includes("DATABASE_URL") ? error.message : "Sign-in is temporarily unavailable. Please try again." });
+    }
+});
+
+app.get("/api/me", requireAuth, (req, res) => {
+    res.json({ user: req.session.user });
+});
+
+app.post("/api/logout", requireAuth, (req, res) => {
+    req.session.destroy(err => {
+        if (err) return res.status(500).json({ error: "Could not sign out. Please try again." });
+        res.clearCookie("student_checker_session", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax"
+        });
+        res.json({ message: "Signed out." });
+    });
+});
+
+// Only expose public login assets without a session. The main app is served above.
+app.use(express.static(path.join(__dirname, "public"), { index: false }));
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
@@ -121,7 +255,7 @@ const ratingValues = {
     1: 60
 };
 
-app.post("/evaluate", upload.single("image"), async (req, res) => {
+app.post("/evaluate", requireAuth, upload.single("image"), async (req, res) => {
     try {
         const {
             teacher,
