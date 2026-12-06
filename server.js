@@ -328,16 +328,44 @@ ASSESSMENT RULES:
         });
 
     } catch (error) {
-        console.error("AI evaluation error:", error.message);
+        // Log useful diagnostics on the server, but never log the API key.
+        console.error("AI evaluation error:", {
+            message: error.message,
+            status: error.status || error.statusCode || null,
+            code: error.code || null,
+            type: error.type || null,
+            requestId: error.request_id || error.headers?.["x-request-id"] || null
+        });
+
+        const status = error.status || error.statusCode;
+        let message = "The AI evaluation could not be completed. Please try again.";
+
+        if (status === 401) {
+            message = "OpenAI authentication failed. Check that OPENAI_API_KEY is valid and correctly configured in your hosting environment.";
+        } else if (status === 403) {
+            message = "OpenAI denied this request. Check your API project permissions and model access.";
+        } else if (status === 429) {
+            message = "OpenAI API limit reached. Check your API billing, available credits, spending limits, and rate limits.";
+        } else if (status === 400) {
+            message = "OpenAI rejected the evaluation request. Check the submitted content and request configuration.";
+        } else if (status === 404) {
+            message = "The requested OpenAI model or API resource was not found. Check model access and configuration.";
+        } else if (!status && (error.code === "ENOTFOUND" || error.code === "ECONNRESET" || error.code === "ETIMEDOUT")) {
+            message = "The server could not connect to OpenAI. Check the hosting service's internet connection and try again.";
+        } else if (error.message === "No AI assessment was returned." ||
+                   error.message === "AI returned an invalid rubric assessment.") {
+            message = error.message;
+        }
 
         res.status(500).json({
-            error: "Evaluation failed. Check your API connection and try again."
+            error: message,
+            requestId: error.request_id || null
         });
     }
 });
 
 app.use((err, req, res, next) => {
-    console.error(err.message);
+    console.error("Request processing error:", err.message);
 
     res.status(400).json({
         error: err.message || "Invalid request."
