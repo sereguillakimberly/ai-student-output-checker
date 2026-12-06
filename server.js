@@ -3,17 +3,17 @@ require("dotenv").config();
 
 const express = require("express");
 const multer = require("multer");
-const OpenAI = require("openai");
+const { GoogleGenAI } = require("@google/genai");
 const path = require("path");
 
 const app = express();
 
-if (!process.env.OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY is missing from .env");
+if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY is missing from .env");
 }
 
-const ai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY
+const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY
 });
 
 app.use(express.static(path.join(__dirname, "public")));
@@ -232,49 +232,39 @@ ASSESSMENT RULES:
 13. Do not provide a perfect score without sufficient evidence.
 `;
 
-        const content = [{
-            type: "input_text",
-            text: instructions
-        }];
+        const content = [{ text: instructions }];
 
         if (type === "infographic") {
             const imageBase64 =
                 req.file.buffer.toString("base64");
 
             content.push({
-                type: "input_image",
-                image_url:
-                    `data:${req.file.mimetype};base64,${imageBase64}`,
-                detail: "high"
+                inlineData: {
+                    mimeType: req.file.mimetype,
+                    data: imageBase64
+                }
             });
         } else {
             content.push({
-                type: "input_text",
                 text: "STUDENT SUBMISSION:\n" + submission
             });
         }
 
-        const response = await ai.responses.create({
-            model: "gpt-4o",
-            input: [{
-                role: "user",
-                content
-            }],
-            text: {
-                format: {
-                    type: "json_schema",
-                    name: "student_evaluation",
-                    strict: true,
-                    schema: resultSchema
-                }
+        const response = await ai.models.generateContent({
+            model: process.env.GEMINI_MODEL || "gemini-2.5-flash-lite",
+            contents: [{ role: "user", parts: content }],
+            config: {
+                responseMimeType: "application/json",
+                responseJsonSchema: resultSchema,
+                temperature: 0.2
             }
         });
 
-        if (!response.output_text) {
+        if (!response.text) {
             throw new Error("No AI assessment was returned.");
         }
 
-        const result = JSON.parse(response.output_text);
+        const result = JSON.parse(response.text);
 
         if (
             result.criteria.length !== rubric.length ||
@@ -341,17 +331,17 @@ ASSESSMENT RULES:
         let message = "The AI evaluation could not be completed. Please try again.";
 
         if (status === 401) {
-            message = "OpenAI authentication failed. Check that OPENAI_API_KEY is valid and correctly configured in your hosting environment.";
+            message = "Gemini authentication failed. Check that GEMINI_API_KEY is valid and correctly configured in your hosting environment.";
         } else if (status === 403) {
-            message = "OpenAI denied this request. Check your API project permissions and model access.";
+            message = "Gemini denied this request. Check your Google AI Studio API key and model access.";
         } else if (status === 429) {
-            message = "OpenAI API limit reached. Check your API billing, available credits, spending limits, and rate limits.";
+            message = "Gemini free-tier limit reached. Wait for the quota to reset, reduce request frequency, or check your Google AI Studio API limits.";
         } else if (status === 400) {
-            message = "OpenAI rejected the evaluation request. Check the submitted content and request configuration.";
+            message = "Gemini rejected the evaluation request. Check the submitted content and request configuration.";
         } else if (status === 404) {
-            message = "The requested OpenAI model or API resource was not found. Check model access and configuration.";
+            message = "The requested Gemini model was not found. Check GEMINI_MODEL and the models available to your API key.";
         } else if (!status && (error.code === "ENOTFOUND" || error.code === "ECONNRESET" || error.code === "ETIMEDOUT")) {
-            message = "The server could not connect to OpenAI. Check the hosting service's internet connection and try again.";
+            message = "The server could not connect to Gemini. Check the hosting service's internet connection and try again.";
         } else if (error.message === "No AI assessment was returned." ||
                    error.message === "AI returned an invalid rubric assessment.") {
             message = error.message;
