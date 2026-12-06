@@ -8,13 +8,13 @@
 
 <style>
 :root {
-    --navy: #17365d;
-    --blue: #2563eb;
-    --bg: #fce7f3;
+    --navy: #7e22ce;
+    --blue: #db2777;
+    --bg: #fdf2f8;
     --white: #ffffff;
-    --text: #1e293b;
-    --muted: #64748b;
-    --border: #e2e8f0;
+    --text: #3b2345;
+    --muted: #806b87;
+    --border: #f1c8df;
 }
 
 * { box-sizing: border-box; }
@@ -27,7 +27,7 @@ body {
 }
 
 header {
-    background: var(--navy);
+    background: linear-gradient(110deg, #6b21a8, #db2777);
     color: white;
     padding: 20px 28px;
 }
@@ -42,7 +42,7 @@ header h1 { margin: 0 0 5px; }
 .sidebar {
     width: 225px;
     flex-shrink: 0;
-    background: #102844;
+    background: #581c87;
     padding: 20px 12px;
 }
 
@@ -50,7 +50,7 @@ header h1 { margin: 0 0 5px; }
     width: 100%;
     text-align: left;
     background: transparent;
-    color: #dbeafe;
+    color: #fce7f3;
     padding: 13px;
     margin-bottom: 6px;
     border-radius: 7px;
@@ -60,7 +60,7 @@ header h1 { margin: 0 0 5px; }
 
 .sidebar button.active,
 .sidebar button:hover {
-    background: #274a70;
+    background: #9d174d;
     color: white;
 }
 
@@ -123,7 +123,7 @@ textarea {
 }
 
 button.action {
-    background: var(--navy);
+    background: linear-gradient(110deg, #7e22ce, #db2777);
     color: white;
     padding: 12px 18px;
     border: none;
@@ -133,8 +133,8 @@ button.action {
 }
 
 button.secondary {
-    background: #e2e8f0;
-    color: var(--text);
+    background: #f3e8ff;
+    color: #6b21a8;
 }
 
 button:disabled {
@@ -179,7 +179,7 @@ button:disabled {
 #result { display: none; }
 
 .score-box {
-    background: #eaf2ff;
+    background: #f3e8ff;
     text-align: center;
     padding: 25px;
     border-radius: 10px;
@@ -193,7 +193,7 @@ button:disabled {
 
 .criterion {
     padding: 14px;
-    background: #f8fafc;
+    background: #fdf4ff;
     border: 1px solid var(--border);
     border-radius: 8px;
     margin-top: 10px;
@@ -203,8 +203,8 @@ button:disabled {
 
 .tag {
     display: inline-block;
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: #fce7f3;
+    color: #9d174d;
     border-radius: 20px;
     padding: 5px 10px;
     font-size: 12px;
@@ -236,7 +236,7 @@ th { background: #f8fafc; }
 }
 
 .feedback-box {
-    background: #f8fafc;
+    background: #fdf4ff;
     border-radius: 8px;
     padding: 16px;
     margin-top: 15px;
@@ -249,7 +249,7 @@ footer {
 }
 
 .site-footer { text-align:center; color:var(--muted); padding:24px 16px; font-size:13px; }
-.copyright-mark { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; margin-bottom:9px; border:1px solid #cbd5e1; border-radius:999px; background:#fff; color:var(--navy); font-weight:700; letter-spacing:.2px; }
+.copyright-mark { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; margin-bottom:9px; border:1px solid #f1c8df; border-radius:999px; background:#fff; color:var(--navy); font-weight:700; letter-spacing:.2px; }
 .copyright-symbol { display:inline-grid; place-items:center; width:23px; height:23px; border-radius:50%; background:var(--navy); color:#fff; font-size:15px; }
 .copyright-year { margin-top:5px; font-size:11px; }
 
