@@ -4,6 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7e22ce">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>AI Student Output Checker - Teacher Edition</title>
 
 <style>
@@ -591,6 +595,7 @@ main {
 <header>
     <h1>AI STUDENT OUTPUT CHECKER</h1>
     <div>Teacher Edition | Intelligent Assessment System</div>
+<button type="button" id="installAppButton" class="action secondary" style="display:none;margin-top:12px;">INSTALL APP</button>
 </header>
 
 <div class="layout">
@@ -611,6 +616,8 @@ main {
     <button data-page="rubricPage">
         📋 Rubric Settings
     </button>
+    <button data-page="reportsPage">📈 Custom Reports</button>
+    <button data-page="rosterPage">👩‍🎓 Student Roster</button>
 </nav>
 
 <main>
@@ -672,6 +679,8 @@ main {
 
             <h3>Teacher Information</h3>
 
+            <label>School Name</label>
+            <input name="school" placeholder="Enter school name">
             <label>Teacher Name</label>
             <input name="teacher" placeholder="Enter teacher name">
 
@@ -681,7 +690,8 @@ main {
 
                 <div>
                     <label>Student Name *</label>
-                    <input name="student" required>
+                    <input name="student" required list="studentRosterOptions" autocomplete="off">
+                    <datalist id="studentRosterOptions"></datalist>
                 </div>
 
                 <div>
@@ -722,6 +732,10 @@ main {
 
             </div>
 
+            <label>Assessment Category *</label>
+            <select name="assessmentCategory" id="assessmentCategory" required>
+<option value="quiz">Quiz</option><option value="formative">Formative Assessment</option><option value="summative1">Summative Test 1</option><option value="summative2">Summative Test 2</option><option value="performance">Performance Task</option><option value="project">Project</option><option value="general" selected>General Assessment</option>
+</select>
             <label>Activity / Assigned Topic *</label>
             <input name="topic" required
                 placeholder="Describe the assignment topic">
@@ -770,7 +784,8 @@ main {
                     <button type="button" class="action secondary" id="captureButton" disabled>CAPTURE PHOTO</button>
                     <button type="button" class="action secondary" id="stopCameraButton" disabled>CLOSE CAMERA</button>
                 </div>
-                <p class="camera-help">Use your device camera to photograph the student's infographic or poster. Camera access requires permission and a secure connection (HTTPS or localhost).</p>
+                <p class="camera-help">Align the full student work inside the camera guide. Keep the camera parallel to the page, use even lighting, and avoid shadows and glare.</p>
+<div class="camera-controls no-print"><label for="cameraFacing">Camera</label><select id="cameraFacing"><option value="environment" selected>Rear camera</option><option value="user">Front camera</option></select><label for="scanCrop">Trim edges: <span id="scanCropValue">0%</span></label><input id="scanCrop" type="range" min="0" max="15" value="0"></div>
                 <p id="sloganScanStatus" class="camera-help" role="status" aria-live="polite" style="display:none;">Slogan photo scanning is ready.</p>
                 <video id="cameraPreview" autoplay playsinline muted></video>
                 <canvas id="cameraCanvas" hidden></canvas>
@@ -870,12 +885,8 @@ main {
                 placeholder="Search student or topic...">
 
             <select id="historyFilter">
-                <option value="">All output types</option>
-                <option value="slogan">Slogan</option>
-                <option value="infographic">Infographic</option>
-                <option value="poster">Poster</option>
-                <option value="essay">Essay</option>
-            </select>
+<option value="">All assessment categories</option><option value="quiz">Quiz</option><option value="formative">Formative Assessment</option><option value="summative1">Summative Test 1</option><option value="summative2">Summative Test 2</option><option value="performance">Performance Task</option><option value="project">Project</option><option value="general">General Assessment</option>
+</select>
         </div>
 
         <div class="table-wrap">
@@ -903,6 +914,8 @@ main {
 
 </section>
 
+<section id="reportsPage" class="page"><h2>Custom Assessment Reports</h2><div class="card no-print"><div class="grid-two"><div><label>School</label><input id="reportSchool"></div><div><label>Teacher</label><input id="reportTeacher"></div><div><label>Subject</label><input id="reportSubject"></div><div><label>Grade Level</label><input id="reportGrade"></div><div><label>From</label><input id="reportFrom" type="date"></div><div><label>To</label><input id="reportTo" type="date"></div></div><button type="button" class="action" id="runReportButton">GENERATE REPORT</button><button type="button" class="action secondary" id="exportReportButton">EXPORT CSV</button><button type="button" class="action secondary" id="printReportSummaryButton">PRINT REPORT</button></div><div class="card" id="reportPrintArea"><h3>Assessment Summary</h3><p id="reportMeta"></p><div class="stats"><div class="card"><div class="muted">Assessments</div><div class="stat-number" id="reportCount">0</div></div><div class="card"><div class="muted">Average Score</div><div class="stat-number" id="reportAverage">0%</div></div><div class="card"><div class="muted">Highest Score</div><div class="stat-number" id="reportHighest">0%</div></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>School</th><th>Teacher</th><th>Student</th><th>Grade</th><th>Subject</th><th>Category</th><th>Score</th></tr></thead><tbody id="reportTable"></tbody></table></div></div></section>
+<section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
 <!-- RUBRIC SETTINGS -->
 
 <section id="rubricPage" class="page">
@@ -964,6 +977,7 @@ main {
     <div class="copyright-year">All rights reserved · 2026</div>
 </footer>
 
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
 
 // NAVIGATION
@@ -1199,7 +1213,7 @@ async function startCamera() {
         stopCamera();
         cameraStream = await navigator.mediaDevices.getUserMedia({
             audio: false,
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+            video: { facingMode: { ideal: document.getElementById("cameraFacing").value }, width: { ideal: 1920 }, height: { ideal: 1080 } }
         });
         cameraPreview.srcObject = cameraStream;
         cameraPreview.style.display = "block";
@@ -1227,10 +1241,12 @@ function stopCamera() {
 
 function capturePhoto() {
     if (!cameraStream || !cameraPreview.videoWidth) return;
-    cameraCanvas.width = cameraPreview.videoWidth;
-    cameraCanvas.height = cameraPreview.videoHeight;
+    const trim = Math.max(0, Math.min(15, Number(document.getElementById("scanCrop").value) || 0)) / 100;
+    const sx = Math.round(cameraPreview.videoWidth * trim), sy = Math.round(cameraPreview.videoHeight * trim);
+    const sw = Math.round(cameraPreview.videoWidth * (1 - 2 * trim)), sh = Math.round(cameraPreview.videoHeight * (1 - 2 * trim));
+    cameraCanvas.width = sw; cameraCanvas.height = sh;
     const context = cameraCanvas.getContext("2d");
-    context.drawImage(cameraPreview, 0, 0, cameraCanvas.width, cameraCanvas.height);
+    context.drawImage(cameraPreview, sx, sy, sw, sh, 0, 0, sw, sh);
     cameraCanvas.toBlob(blob => {
         if (!blob) {
             alert("The photo could not be captured. Please try again.");
