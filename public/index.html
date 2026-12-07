@@ -1814,6 +1814,168 @@ function exportCSV() {
     URL.revokeObjectURL(url);
 }
 
+
+/* PHASE 3: PWA INSTALLATION */
+let deferredInstallPrompt = null;
+const installAppButton = document.getElementById("installAppButton");
+window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installAppButton.style.display = "inline-block";
+});
+installAppButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) {
+        alert("Open your browser menu and choose Install app or Add to Home Screen.");
+        return;
+    }
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installAppButton.style.display = "none";
+});
+window.addEventListener("appinstalled", () => installAppButton.style.display = "none");
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(error => console.warn("Offline app setup unavailable:", error)));
+}
+
+/* PHASE 3: SCANNER CROP CONTROL */
+document.getElementById("scanCrop").addEventListener("input", event => {
+    document.getElementById("scanCropValue").textContent = event.target.value + "%";
+});
+
+/* PHASE 3: STUDENT ROSTER */
+function getRoster() {
+    try {
+        const data = JSON.parse(localStorage.getItem("studentRoster") || "[]");
+        return Array.isArray(data) ? data : [];
+    } catch (error) { return []; }
+}
+function renderRoster() {
+    const roster = getRoster();
+    document.getElementById("rosterCount").textContent = roster.length;
+    const table = document.getElementById("rosterTable");
+    const list = document.getElementById("studentRosterOptions");
+    table.replaceChildren(); list.replaceChildren();
+    roster.forEach(student => {
+        const option = document.createElement("option");
+        option.value = student.name;
+        list.appendChild(option);
+        const tr = document.createElement("tr");
+        [student.name, student.grade || "", student.section || "", student.id || ""].forEach(value => {
+            const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
+        });
+        table.appendChild(tr);
+    });
+}
+function parseRosterCSV(text) {
+    const rows = []; let row = [], cell = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && quoted && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') quoted = !quoted;
+        else if (ch === "," && !quoted) { row.push(cell); cell = ""; }
+        else if ((ch === "\n" || ch === "\r") && !quoted) {
+            if (ch === "\r" && next === "\n") i++;
+            row.push(cell); if (row.some(v => v.trim())) rows.push(row);
+            row = []; cell = "";
+        } else cell += ch;
+    }
+    row.push(cell); if (row.some(v => v.trim())) rows.push(row);
+    if (rows.length < 2) throw new Error("Add a header row and at least one student.");
+    const headers = rows.shift().map(v => v.trim().toLowerCase());
+    const col = names => headers.findIndex(h => names.includes(h));
+    const nameCol = col(["student name", "name", "full name", "learner name"]);
+    if (nameCol < 0) throw new Error("A Student Name or Name column is required.");
+    const gradeCol = col(["grade", "grade level", "year level"]);
+    const sectionCol = col(["section", "class", "class section"]);
+    const idCol = col(["student id", "id", "lrn"]);
+    return rows.map(r => ({
+        name: (r[nameCol] || "").trim(),
+        grade: gradeCol < 0 ? "" : (r[gradeCol] || "").trim(),
+        section: sectionCol < 0 ? "" : (r[sectionCol] || "").trim(),
+        id: idCol < 0 ? "" : (r[idCol] || "").trim()
+    })).filter(r => r.name);
+}
+document.getElementById("importRosterButton").addEventListener("click", async () => {
+    const file = document.getElementById("rosterFile").files[0];
+    const status = document.getElementById("rosterStatus");
+    if (!file) { status.textContent = "Choose an Excel or CSV file first."; return; }
+    try {
+        let imported;
+        if (/\.csv$/i.test(file.name)) imported = parseRosterCSV(await file.text());
+        else {
+            if (!window.XLSX) throw new Error("Excel support could not load. Try again online or save the workbook as CSV.");
+            const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+            imported = parseRosterCSV(XLSX.utils.sheet_to_csv(workbook.Sheets[workbook.SheetNames[0]]));
+        }
+        const merged = new Map(getRoster().map(student => [student.name.toLowerCase(), student]));
+        imported.forEach(student => merged.set(student.name.toLowerCase(), student));
+        localStorage.setItem("studentRoster", JSON.stringify(Array.from(merged.values())));
+        renderRoster();
+        status.textContent = imported.length + " student record(s) imported or updated on this device.";
+        document.getElementById("rosterFile").value = "";
+    } catch (error) { status.textContent = error.message; }
+});
+document.getElementById("downloadRosterTemplateButton").addEventListener("click", () => {
+    const csv = "Student Name,Grade Level,Section,Student ID\r\nJuan Dela Cruz,Grade 6,Section A,000000000001\r\n";
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = "student-roster-template.csv"; a.click(); URL.revokeObjectURL(url);
+});
+document.getElementById("clearRosterButton").addEventListener("click", () => {
+    if (confirm("Clear the imported student roster on this device?")) {
+        localStorage.removeItem("studentRoster"); renderRoster();
+        document.getElementById("rosterStatus").textContent = "Student roster cleared.";
+    }
+});
+
+/* PHASE 3: CUSTOM REPORTS */
+function getFilteredReportRecords() {
+    const value = id => document.getElementById(id).value.trim().toLowerCase();
+    const from = document.getElementById("reportFrom").value;
+    const to = document.getElementById("reportTo").value;
+    return getRecords().filter(record => {
+        const date = String(record.date || "").slice(0, 10);
+        return (!value("reportSchool") || String(record.school || "").toLowerCase().includes(value("reportSchool"))) &&
+            (!value("reportTeacher") || String(record.teacher || "").toLowerCase().includes(value("reportTeacher"))) &&
+            (!value("reportSubject") || String(record.subject || "").toLowerCase().includes(value("reportSubject"))) &&
+            (!value("reportGrade") || String(record.gradeLevel || "").toLowerCase().includes(value("reportGrade"))) &&
+            (!from || date >= from) && (!to || date <= to);
+    });
+}
+function renderCustomReport() {
+    const records = getFilteredReportRecords();
+    const average = records.length ? records.reduce((sum, r) => sum + Number(r.percentage || 0), 0) / records.length : 0;
+    document.getElementById("reportCount").textContent = records.length;
+    document.getElementById("reportAverage").textContent = average.toFixed(1) + "%";
+    document.getElementById("reportHighest").textContent = (records.length ? Math.max(...records.map(r => Number(r.percentage || 0))) : 0) + "%";
+    document.getElementById("reportMeta").textContent = "Generated " + new Date().toLocaleString() + " | " + records.length + " matching record(s).";
+    const table = document.getElementById("reportTable"); table.replaceChildren();
+    records.forEach(record => {
+        const tr = document.createElement("tr");
+        [new Date(record.date).toLocaleDateString(), record.school || "", record.teacher || "", record.student || "", record.gradeLevel || "", record.subject || "", record.assessmentCategory || record.type || "", (record.percentage || 0) + "%"].forEach(value => {
+            const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
+        });
+        table.appendChild(tr);
+    });
+}
+document.getElementById("runReportButton").addEventListener("click", renderCustomReport);
+document.getElementById("exportReportButton").addEventListener("click", () => {
+    const rows = getFilteredReportRecords();
+    if (!rows.length) { alert("No assessments match these filters."); return; }
+    const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const csv = [["Date","School","Teacher","Student","Grade","Subject","Assessment Category","Output","Topic","Score"].map(quote).join(","),
+        ...rows.map(r => [new Date(r.date).toLocaleDateString(),r.school,r.teacher,r.student,r.gradeLevel,r.subject,r.assessmentCategory,r.type,r.topic,r.percentage].map(quote).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = "custom-assessment-report.csv"; a.click(); URL.revokeObjectURL(url);
+});
+document.getElementById("printReportSummaryButton").addEventListener("click", () => {
+    renderCustomReport();
+    document.body.classList.add("printing-report");
+    window.print();
+});
+window.addEventListener("afterprint", () => document.body.classList.remove("printing-report"));
+renderRoster();
+
 // INITIALIZATION
 
 updateOutputType();
