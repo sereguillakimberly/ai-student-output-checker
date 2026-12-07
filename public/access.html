@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7e22ce"><title>AI Student Output Checker | Teacher Access</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+:root{font-family:Arial,sans-serif;color:#3b2345;background:#fdf2f8}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(110deg,#6b21a8,#db2777);color:white;padding:22px}main{max-width:900px;margin:28px auto;padding:0 16px}.card{background:white;border:1px solid #f1c8df;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 4px 18px #581c8710}h1{margin:0;font-size:22px}h2{color:#7e22ce;margin-top:0}.muted{color:#806b87;font-size:13px}label{display:block;font-weight:bold;font-size:14px;margin:12px 0 6px}input,textarea{width:100%;padding:12px;border:1px solid #d8c4d9;border-radius:7px;font:inherit}button{border:0;border-radius:7px;padding:12px 16px;background:linear-gradient(110deg,#7e22ce,#db2777);color:white;font-weight:bold;cursor:pointer;margin:8px 6px 0 0}button.secondary{background:#f3e8ff;color:#6b21a8}button.danger{background:#b91c1c}button:disabled{opacity:.5}section{display:none}.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}.status{padding:12px;background:#f3e8ff;border-radius:8px;margin:12px 0}.success{background:#dcfce7;color:#166534}.error{background:#fee2e2;color:#991b1b}.payment{border:1px dashed #c084fc;padding:16px;border-radius:10px;margin:12px 0}.payment strong{font-size:26px;color:#7e22ce}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #f1c8df;vertical-align:top}img.proof{max-width:180px;max-height:180px;display:block}a{color:#7e22ce}small{color:#806b87}@media(max-width:600px){main{margin:14px auto}.card{padding:16px}table{display:block;overflow-x:auto;white-space:nowrap}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header><h1>AI Student Output Checker</h1><div>Teacher account and GCash subscription access</div></header>
+<main>
+<section id="authSection" class="card">
+<h2>Teacher / Administrator Login</h2>
+<p class="muted">Create an account or sign in to manage your subscription.</p>
+<label>Email address</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com">
+<label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+<button id="loginBtn">Log In</button><button id="signupBtn" class="secondary">Create Account</button>
+<div id="authMessage" class="status" aria-live="polite">Use your registered email and password.</div>
+</section>
+
+<section id="teacherSection">
+<div class="card">
+<div class="row"><div><h2>Teacher Subscription</h2><div id="teacherEmail" class="muted"></div></div><div style="text-align:right"><button id="logoutTeacher" class="secondary">Log Out</button></div></div>
+<div id="teacherStatus" class="status">Checking subscription...</div>
+<div id="activeAccess" style="display:none"><button id="openApp">Open AI Student Output Checker</button></div>
+</div>
+<div id="paymentCard" class="card">
+<h2>Pay through GCash</h2>
+<div class="payment"><div>Pro Teacher Subscription</div><strong id="priceLabel">₱299</strong> <span>/ 30 days</span><p><b>GCash account name:</b> <span id="gcashName">Administrator</span><br><b>GCash number:</b> <span id="gcashNumber">Please check back soon</span></p><div id="gcashInstructions" class="muted"></div></div>
+<p class="muted">Send the exact payment, then submit your GCash reference number and proof. Access is activated only after the administrator verifies the payment.</p>
+<label>GCash reference number</label><input id="reference" maxlength="80" placeholder="Enter transaction reference">
+<label>Payment screenshot or receipt (JPG, PNG, WEBP, PDF; max 5 MB)</label><input id="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+<button id="submitPayment">Submit Payment for Approval</button>
+<div id="paymentMessage" class="status" aria-live="polite"></div>
+</div>
+<div class="card"><h2>My Payment Requests</h2><div id="myRequests" class="muted">No requests yet.</div></div>
+</section>
+
+<section id="adminSection">
+<div class="card">
+<div class="row"><div><h2>Administrator Dashboard</h2><div id="adminEmail" class="muted"></div></div><div style="text-align:right"><button id="logoutAdmin" class="secondary">Log Out</button></div></div>
+<div class="status">Administrator access is restricted to sereguillakimberly98@gmail.com.</div>
+<h3>GCash Payment Settings</h3>
+<label>GCash account name</label><input id="settingName" placeholder="Account name">
+<label>GCash mobile number</label><input id="settingNumber" placeholder="09XXXXXXXXX">
+<label>Payment instructions (optional)</label><textarea id="settingInstructions" rows="2" placeholder="Please include your registered email in the payment note."></textarea>
+<label>Monthly subscription price (PHP)</label><input id="settingPrice" type="number" min="1" value="299">
+<button id="saveSettings">Save Payment Settings</button><div id="settingsMessage" class="muted"></div>
+</div>
+<div class="card"><h2>Pending GCash Payments</h2><div id="pendingPayments">Loading requests...</div></div>
+<div class="card"><h2>Payment History</h2><div id="paymentHistory">Loading...</div></div>
+<div class="card"><h2>Active Teacher Subscriptions</h2><div id="subscriptions">Loading...</div></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL="https://bgpovklsrzrkseeriyda.supabase.co";
+const SUPABASE_KEY="sb_publishable_2z0Stm_aB1_o-bE9yuDC2A_eFQ87-YH";
+const ADMIN_EMAIL="sereguillakimberly98@gmail.com";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentSession=null;
+const $=id=>document.getElementById(id);
+const show=(id)=>$(id).style.display="block";
+const hide=(id)=>$(id).style.display="none";
+function message(id,text,kind=""){const el=$(id);el.textContent=text;el.className="status "+kind;}
+function money(v){return "₱"+Number(v||299).toLocaleString("en-PH");}
+async function loadSettings(){const {data}=await client.from("app_settings").select("key,value");const s=Object.fromEntries((data||[]).map(x=>[x.key,x.value]));$("gcashName").textContent=s.gcash_account_name||"Not configured yet";$("gcashNumber").textContent=s.gcash_number||"Not configured yet";$("gcashInstructions").textContent=s.gcash_instructions||"";$("priceLabel").textContent=money(s.subscription_price||299);$("settingName").value=s.gcash_account_name||"";$("settingNumber").value=s.gcash_number||"";$("settingInstructions").value=s.gcash_instructions||"";$("settingPrice").value=s.subscription_price||299;}
+async function openApp(){if(!currentSession)return;const res=await fetch("/app",{headers:{Authorization:"Bearer "+currentSession.access_token}});if(!res.ok){let d={};try{d=await res.json()}catch{}throw new Error(d.error||"Your account does not currently have active access.");}const html=await res.text();document.open();document.write(html);document.close();}
+async function render(){hide("authSection");hide("teacherSection");hide("adminSection");if(!currentSession){show("authSection");return;}const email=currentSession.user.email||"";if(email.toLowerCase()===ADMIN_EMAIL){show("adminSection");$("adminEmail").textContent=email;await loadSettings();await loadAdmin();return;}show("teacherSection");$("teacherEmail").textContent=email;await loadSettings();const {data:sub}=await client.from("teacher_subscriptions").select("*").eq("user_id",currentSession.user.id).maybeSingle();if(sub&&sub.status==="active"&&sub.expires_at&&new Date(sub.expires_at)>new Date()){$("teacherStatus").textContent="Pro Teacher access active until "+new Date(sub.expires_at).toLocaleDateString()+" · "+sub.sheets_used+"/"+sub.monthly_sheet_limit+" sheets used."; $("teacherStatus").className="status success";show("activeAccess");hide("paymentCard");}else{$("teacherStatus").textContent="Your subscription is not active. Submit your GCash payment below. Access will be enabled immediately after administrator approval.";show("paymentCard");hide("activeAccess");}await loadMyRequests();}
+async function loadMyRequests(){const {data,error}=await client.from("gcash_payment_requests").select("id,gcash_reference,amount_php,status,submitted_at,admin_note").eq("user_id",currentSession.user.id).order("submitted_at",{ascending:false});if(error){$("myRequests").textContent=error.message;return;}if(!data.length){$("myRequests").textContent="No payment requests submitted yet.";return;}$("myRequests").innerHTML="<table><tr><th>Submitted</th><th>Reference</th><th>Amount</th><th>Status</th><th>Note</th></tr>"+data.map(x=>"<tr><td>"+new Date(x.submitted_at).toLocaleString()+"</td><td>"+escapeHtml(x.gcash_reference)+"</td><td>"+money(x.amount_php)+"</td><td>"+escapeHtml(x.status)+"</td><td>"+escapeHtml(x.admin_note||"")+"</td></tr>").join("")+"</table>";}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("loginBtn").onclick=async()=>{message("authMessage","Signing in...");const {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){message("authMessage",error.message,"error");return;}currentSession=data.session;await render();};
+$("signupBtn").onclick=async()=>{message("authMessage","Creating account...");const {data,error}=await client.auth.signUp({email:$("email").value.trim(),password:$("password").value});if(error){message("authMessage",error.message,"error");return;}if(data.session){currentSession=data.session;await render();}else message("authMessage","Account created. Check your email to confirm your address, then return here to log in.","success");};
+async function logout(){await client.auth.signOut();currentSession=null;await render();}
+$("logoutTeacher").onclick=logout;$("logoutAdmin").onclick=logout;
+$("openApp").onclick=async()=>{try{await openApp();}catch(e){message("teacherStatus",e.message,"error");}};
+$("submitPayment").onclick=async()=>{const ref=$("reference").value.trim(),file=$("proof").files[0];if(!ref||!file){message("paymentMessage","Enter the GCash reference number and attach payment proof.","error");return;}if(file.size>5*1024*1024){message("paymentMessage","File must be 5 MB or smaller.","error");return;}message("paymentMessage","Uploading proof and submitting request...");const ext=(file.name.split(".").pop()||"jpg").toLowerCase();const path=currentSession.user.id+"/"+crypto.randomUUID()+"."+ext;const {error:uploadError}=await client.storage.from("gcash-payment-proofs").upload(path,file,{contentType:file.type,upsert:false});if(uploadError){message("paymentMessage",uploadError.message,"error");return;}const {error}=await client.from("gcash_payment_requests").insert({user_id:currentSession.user.id,email:currentSession.user.email,amount_php:Number($("priceLabel").textContent.replace(/[^0-9]/g,""))||299,gcash_reference:ref,proof_path:path});if(error){message("paymentMessage",error.message,"error");return;}message("paymentMessage","Payment request submitted. Your account will activate immediately after the administrator approves it.","success");$("reference").value="";$("proof").value="";await loadMyRequests();};
+async function loadAdmin(){const {data:requests,error}=await client.from("gcash_payment_requests").select("*").order("submitted_at",{ascending:false});if(error){$("pendingPayments").textContent=error.message;return;}const pending=requests.filter(x=>x.status==="pending");const history=requests.filter(x=>x.status!=="pending");$("pendingPayments").innerHTML=pending.length?await tableRequests(pending,true):"No pending payment requests."; $("paymentHistory").innerHTML=history.length?await tableRequests(history,false):"No reviewed payments yet.";const {data:subs}=await client.from("teacher_subscriptions").select("*").order("updated_at",{ascending:false});$("subscriptions").innerHTML=(subs||[]).length?"<table><tr><th>Teacher ID</th><th>Status</th><th>Expiry</th><th>Usage</th></tr>"+subs.map(s=>"<tr><td>"+escapeHtml(s.user_id)+"</td><td>"+escapeHtml(s.status)+"</td><td>"+(s.expires_at?new Date(s.expires_at).toLocaleDateString():"—")+"</td><td>"+s.sheets_used+"/"+s.monthly_sheet_limit+"</td></tr>").join("")+"</table>":"No subscriptions yet.";}
+async function tableRequests(rows,actions){let html="<table><tr><th>Teacher</th><th>Reference</th><th>Amount</th><th>Submitted</th><th>Proof</th><th>Status / Action</th></tr>";for(const r of rows){let proof="—";if(r.proof_path){const {data}=await client.storage.from("gcash-payment-proofs").createSignedUrl(r.proof_path,300);if(data?.signedUrl)proof="<a href='"+data.signedUrl+"' target='_blank' rel='noopener'>View proof</a>";}html+="<tr><td>"+escapeHtml(r.email)+"</td><td>"+escapeHtml(r.gcash_reference)+"</td><td>"+money(r.amount_php)+"</td><td>"+new Date(r.submitted_at).toLocaleString()+"</td><td>"+proof+"</td><td>"+(actions?"<button data-approve='"+r.id+"'>Approve</button><button class='danger' data-reject='"+r.id+"'>Reject</button>":escapeHtml(r.status))+"</td></tr>";}html+="</table>";return html;}
+$("pendingPayments").addEventListener("click",async e=>{const approve=e.target.dataset.approve,reject=e.target.dataset.reject;if(approve){if(!confirm("Approve this GCash payment and activate 30 days of Pro access?"))return;const {data,error}=await client.rpc("approve_gcash_payment",{p_payment_id:approve});if(error){alert(error.message);return;}alert("Payment approved. Teacher access is active immediately.");await loadAdmin();}if(reject){const note=prompt("Reason for rejection (optional):")||"";const {error}=await client.rpc("reject_gcash_payment",{p_payment_id:reject,p_note:note});if(error){alert(error.message);return;}await loadAdmin();}});
+$("saveSettings").onclick=async()=>{const values={gcash_account_name:$("settingName").value.trim(),gcash_number:$("settingNumber").value.trim(),gcash_instructions:$("settingInstructions").value.trim(),subscription_price:$("settingPrice").value};for(const [key,value] of Object.entries(values)){const {error}=await client.from("app_settings").upsert({key,value,updated_at:new Date().toISOString(),updated_by:currentSession.user.id});if(error){message("settingsMessage",error.message,"error");return;}}message("settingsMessage","GCash payment settings saved.","success");await loadSettings();};
+client.auth.onAuthStateChange((_event,session)=>{currentSession=session;render().catch(e=>console.error(e));});
+(async()=>{const {data}=await client.auth.getSession();currentSession=data.session;await render();})();
+</script>
+</body></html>
