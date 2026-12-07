@@ -25,6 +25,7 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const SUPABASE_URL = process.env.SUPABASE_URL || "";
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "";
 const ADMIN_EMAIL = "sereguillakimberly98@gmail.com";
+const COMPLIMENTARY_ACCESS_EMAILS = new Set(["sereguillak@gmail.com"]);
 
 async function getAuthenticatedAccess(req) {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return { error: "Authentication service is not configured on the server.", status: 503 };
@@ -35,7 +36,9 @@ async function getAuthenticatedAccess(req) {
     const { data: userData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !userData || !userData.user) return { error: "Your login session is invalid or expired. Please log in again.", status: 401 };
     const user = userData.user;
-    if ((user.email || "").toLowerCase() === ADMIN_EMAIL) return { user, userClient, isAdmin: true, subscription: null };
+    const email = (user.email || "").toLowerCase();
+    if (email === ADMIN_EMAIL) return { user, userClient, isAdmin: true, subscription: null };
+    if (COMPLIMENTARY_ACCESS_EMAILS.has(email)) return { user, userClient, isAdmin: false, isComplimentary: true, subscription: null };
     const { data: subscription, error: subscriptionError } = await userClient.from("teacher_subscriptions").select("status,expires_at,sheets_used,monthly_sheet_limit").eq("user_id", user.id).maybeSingle();
     if (subscriptionError) return { error: "Could not verify your subscription. Please try again.", status: 503 };
     if (!subscription || subscription.status !== "active" || !subscription.expires_at || new Date(subscription.expires_at) <= new Date()) return { error: "Your subscription is not active. Submit your GCash payment and wait for administrator approval.", status: 403, code: "SUBSCRIPTION_REQUIRED" };
@@ -283,7 +286,7 @@ app.post("/evaluate", requireTeacherAccess, upload.single("image"), async (req, 
             });
         }
 
-        if (!req.authAccess.isAdmin) {
+        if (!req.authAccess.isAdmin && !req.authAccess.isComplimentary) {
             const { data: allowance, error: allowanceError } = await req.authAccess.userClient.rpc("consume_teacher_sheet");
             if (allowanceError) { console.error("Usage allowance check failed:", allowanceError.message); return res.status(503).json({ error: "Could not verify your sheet allowance. Please try again." }); }
             if (allowance !== true) return res.status(403).json({ error: "Your 500-sheet subscription allowance has been used. Renew your subscription to continue.", code: "LIMIT_REACHED" });
