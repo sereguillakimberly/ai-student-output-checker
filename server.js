@@ -168,7 +168,9 @@ const ratingValues = {
 app.post("/evaluate", upload.single("image"), async (req, res) => {
     try {
         const {
+            school,
             teacher,
+            assessmentCategory,
             student,
             section,
             gradeLevel,
@@ -192,6 +194,10 @@ app.post("/evaluate", upload.single("image"), async (req, res) => {
                 error: "Invalid output type."
             });
         }
+
+        const allowedCategories = ["quiz", "formative", "summative1", "summative2", "performance", "project", "general"];
+        const category = assessmentCategory || "general";
+        if (!allowedCategories.includes(category)) return res.status(400).json({ error: "Invalid assessment category." });
 
         const imageOutput = ["infographic", "poster"].includes(type);
 
@@ -253,6 +259,7 @@ You are a professional educational assessment assistant.
 Evaluate the student's ${type}.
 
 GRADE LEVEL: ${gradeLevel}
+ASSESSMENT CATEGORY: ${category}
 SUBJECT: ${subject}
 ASSIGNED TOPIC: ${topic}
 
@@ -361,7 +368,9 @@ ASSESSMENT RULES:
         }
 
         res.json({
+            school: school || "Not specified",
             teacher: teacher || "Not specified",
+            assessmentCategory: category,
             student,
             section,
             gradeLevel,
