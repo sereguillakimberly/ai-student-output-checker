@@ -331,6 +331,8 @@ main {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: contain;
+    outline: 3px dashed rgba(219, 39, 119, .75);
+    outline-offset: -12px;
 }
 
 #preview {
@@ -573,6 +575,7 @@ main {
     #result { display: block !important; }
     body.printing-report header, body.printing-report .sidebar, body.printing-report footer, body.printing-report .no-print { display: none !important; }
     body.printing-report .page { display: none !important; }
+    body.printing-report #assessmentPage { display: none !important; }
     body.printing-report #reportsPage { display: block !important; }
     body.printing-report #reportPrintArea { display: block !important; }
     body.printing-report .layout, body.printing-report main { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
@@ -1875,6 +1878,7 @@ function renderRoster() {
     });
 }
 function parseRosterCSV(text) {
+    text = text.replace(/^\uFEFF/, "");
     const rows = []; let row = [], cell = "", quoted = false;
     for (let i = 0; i < text.length; i++) {
         const ch = text[i], next = text[i + 1];
