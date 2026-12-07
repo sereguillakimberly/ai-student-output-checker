@@ -1986,6 +1986,12 @@ document.getElementById("printReportSummaryButton").addEventListener("click", ()
 });
 window.addEventListener("afterprint", () => document.body.classList.remove("printing-report"));
 renderRoster();
+document.querySelector('input[name="student"]').addEventListener("change", event => {
+    const selected = getRoster().find(item => item.name.toLowerCase() === event.target.value.trim().toLowerCase());
+    if (!selected) return;
+    if (selected.grade) document.querySelector('select[name="gradeLevel"]').value = selected.grade;
+    if (selected.section) document.querySelector('input[name="section"]').value = selected.section;
+});
 
 // INITIALIZATION
 
