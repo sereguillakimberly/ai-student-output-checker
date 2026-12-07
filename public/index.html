@@ -571,6 +571,11 @@ main {
     .page { display: none !important; }
     #assessmentPage { display: block !important; }
     #result { display: block !important; }
+    body.printing-report header, body.printing-report .sidebar, body.printing-report footer, body.printing-report .no-print { display: none !important; }
+    body.printing-report .page { display: none !important; }
+    body.printing-report #reportsPage { display: block !important; }
+    body.printing-report #reportPrintArea { display: block !important; }
+    body.printing-report .layout, body.printing-report main { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
 
     #result > .card {
         display: block !important;
@@ -1006,6 +1011,8 @@ document.querySelectorAll("[data-page]").forEach(button => {
         if (button.dataset.page === "rubricPage") {
             loadRubricEditor();
         }
+        if (button.dataset.page === "reportsPage") renderCustomReport();
+        if (button.dataset.page === "rosterPage") renderRoster();
     });
 });
 
@@ -1513,7 +1520,7 @@ function displayResult(data) {
         ? new Date().toLocaleString()
         : assessedAt.toLocaleString();
     document.getElementById("studentInfo").textContent =
-        `Teacher: ${data.teacher || "Not specified"} | Student: ${data.student} | Section: ${data.section} | Grade: ${data.gradeLevel} | Subject: ${data.subject} | Topic: ${data.topic} | Date: ${dateLabel}`;
+        `School: ${data.school || "Not specified"} | Teacher: ${data.teacher || "Not specified"} | Student: ${data.student} | Section: ${data.section} | Grade: ${data.gradeLevel} | Subject: ${data.subject} | Assessment: ${data.assessmentCategory || "General Assessment"} | Topic: ${data.topic} | Date: ${dateLabel}`;
 
     document.getElementById("score").textContent =
         data.percentage + "%";
@@ -1681,7 +1688,7 @@ function updateDashboard() {
         [
             record.student,
             record.gradeLevel,
-            record.type,
+            record.assessmentCategory || record.type,
             record.percentage + "%"
         ].forEach(value => {
             const td = document.createElement("td");
@@ -1707,7 +1714,7 @@ function updateHistory() {
             record.topic.toLowerCase().includes(search);
 
         const matchesFilter =
-            !filter || record.type === filter;
+            !filter || (record.assessmentCategory || "general") === filter;
 
         return matchesSearch && matchesFilter;
     });
@@ -1722,7 +1729,7 @@ function updateHistory() {
             new Date(record.date).toLocaleDateString(),
             record.student,
             record.gradeLevel,
-            record.type,
+            record.assessmentCategory || record.type,
             record.percentage + "%",
             record.approved ? "Approved" : "For review"
         ];
