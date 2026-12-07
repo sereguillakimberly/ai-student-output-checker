@@ -468,7 +468,8 @@ footer {
                     <button type="button" class="action secondary" id="captureButton" disabled>CAPTURE PHOTO</button>
                     <button type="button" class="action secondary" id="stopCameraButton" disabled>CLOSE CAMERA</button>
                 </div>
-                <p class="camera-help">Use your device camera to photograph the student's infographic. Camera access requires permission and a secure connection (HTTPS or localhost).</p>
+                <p class="camera-help">Use your device camera to photograph the student's infographic or poster. Camera access requires permission and a secure connection (HTTPS or localhost).</p>
+                <p id="sloganScanStatus" class="camera-help" role="status" aria-live="polite" style="display:none;">Slogan photo scanning is ready.</p>
                 <video id="cameraPreview" autoplay playsinline muted></video>
                 <canvas id="cameraCanvas" hidden></canvas>
                 <img id="preview" alt="Infographic preview">
@@ -760,20 +761,29 @@ function updateOutputType() {
     const imageOutput = ["infographic", "poster"].includes(outputType.value);
     const isPoster = outputType.value === "poster";
     const isEssay = outputType.value === "essay";
+    const isSlogan = outputType.value === "slogan";
 
     document.getElementById("voiceRecorder").style.display = isEssay ? "block" : "none";
     if (!isEssay) stopVoiceDictation();
     textArea.style.display = imageOutput ? "none" : "block";
-    imageArea.style.display = imageOutput ? "block" : "none";
+    imageArea.style.display = imageOutput || isSlogan ? "block" : "none";
 
     document.getElementById("submission").required = !imageOutput;
     imageFile.required = imageOutput;
     imageArea.querySelector("label").textContent = isPoster
         ? "Upload Student Poster *"
-        : "Upload Student Infographic *";
+        : isSlogan
+            ? "Photograph or Upload Student Slogan (Optional)"
+            : "Upload Student Infographic *";
     document.getElementById("preview").alt = isPoster
         ? "Student poster preview"
-        : "Infographic preview";
+        : isSlogan
+            ? "Student slogan photo preview"
+            : "Infographic preview";
+    const cameraHelp = imageArea.querySelector(".camera-help");
+    cameraHelp.textContent = isSlogan
+        ? "Use the camera or upload a photo of the student's slogan. The system will read the visible text and place it in the editable submission box for review before AI evaluation."
+        : "Use your device camera to photograph the student's infographic or poster. Camera access requires permission and a secure connection (HTTPS or localhost).";
 
     updateRubricPreview();
 }
@@ -950,7 +960,46 @@ imageFile.addEventListener("change", () => {
         URL.createObjectURL(file);
 
     document.getElementById("preview").style.display = "block";
+
+    if (outputType.value === "slogan") {
+        transcribeSloganPhoto(file);
+    }
 });
+
+async function transcribeSloganPhoto(file) {
+    const scanStatus = document.getElementById("sloganScanStatus");
+    scanStatus.style.display = "block";
+    scanStatus.textContent = "Reading the slogan in the photo...";
+
+    try {
+        const data = new FormData();
+        data.append("image", file);
+
+        const response = await fetch("/transcribe", {
+            method: "POST",
+            body: data
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not read the slogan photo.");
+        }
+
+        const extracted = (result.text || "").trim();
+        if (!extracted) {
+            throw new Error("No readable slogan text was found. Try a clearer, well-lit photo.");
+        }
+
+        const current = submissionField.value.trim();
+        submissionField.value = current
+            ? current + "\n" + extracted
+            : extracted;
+        submissionField.dispatchEvent(new Event("input", { bubbles: true }));
+        scanStatus.textContent = "Slogan text extracted. Review and edit it in the submission box before evaluating.";
+    } catch (error) {
+        scanStatus.textContent = error.message + " You can try another photo or type the slogan manually.";
+    }
+}
 
 // RUBRIC PREVIEW
 
