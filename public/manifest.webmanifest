@@ -1,0 +1,19 @@
+{
+  "name": "AI Student Output Checker",
+  "short_name": "Output Checker",
+  "description": "Teacher AI Student Assessment Platform",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fdf2f8",
+  "theme_color": "#7e22ce",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
