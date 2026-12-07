@@ -270,16 +270,51 @@ footer {
     .grid-two { grid-template-columns: 1fr; }
 }
 
-@media print {
-    header, .sidebar, footer, #assessmentForm,
-    .no-print, #status { display: none !important; }
+@page {
+    size: auto;
+    margin: 14mm;
+}
 
-    body { background: white; }
-    main { padding: 0; }
+@media print {
+    html, body {
+        background: #fff !important;
+        color: #111 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    header, .sidebar, footer, #assessmentForm,
+    #assessmentPage > .card, .no-print, #status {
+        display: none !important;
+    }
+
+    .layout, main {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
     .page { display: none !important; }
     #assessmentPage { display: block !important; }
     #result { display: block !important; }
-    .card { box-shadow: none; }
+
+    #result > .card {
+        display: block !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        break-inside: avoid;
+    }
+
+    .score-box, .criterion, .feedback-box {
+        break-inside: avoid;
+    }
+
+    button { display: none !important; }
 }
 </style>
 </head>
@@ -543,8 +578,8 @@ footer {
                 PRINT ASSESSMENT REPORT
             </button>
 
-            <button class="action secondary no-print"
-                onclick="saveAssessment()">
+            <button type="button" class="action secondary no-print"
+                id="saveAssessmentButton" onclick="saveAssessment()">
                 SAVE ASSESSMENT
             </button>
 
@@ -738,9 +773,15 @@ let currentResult = null;
 // HISTORY STORAGE
 
 function getRecords() {
-    return JSON.parse(
-        localStorage.getItem("assessmentRecords") || "[]"
-    );
+    try {
+        const stored = JSON.parse(
+            localStorage.getItem("assessmentRecords") || "[]"
+        );
+        return Array.isArray(stored) ? stored : [];
+    } catch (error) {
+        console.error("Could not read saved assessments:", error);
+        return [];
+    }
 }
 
 function setRecords(records) {
@@ -1226,6 +1267,14 @@ function displayResult(data) {
 
     document.getElementById("result").style.display = "block";
 
+    const saveButton = document.getElementById("saveAssessmentButton");
+    if (saveButton) {
+        const alreadySaved = currentResult && currentResult.id &&
+            getRecords().some(record => String(record.id) === String(currentResult.id));
+        saveButton.textContent = alreadySaved ? "ASSESSMENT SAVED" : "SAVE ASSESSMENT";
+        saveButton.disabled = Boolean(alreadySaved);
+    }
+
     document.getElementById("result").scrollIntoView({
         behavior: "smooth"
     });
@@ -1234,32 +1283,73 @@ function displayResult(data) {
 // SAVE ASSESSMENT
 
 function saveAssessment() {
-    if (!currentResult) return;
+    const status = document.getElementById("status");
+    const saveButton = document.getElementById("saveAssessmentButton");
+
+    if (!currentResult) {
+        status.textContent = "There is no assessment report to save. Evaluate a student's output first.";
+        return;
+    }
 
     const records = getRecords();
 
+    if (currentResult.id && records.some(
+        record => String(record.id) === String(currentResult.id)
+    )) {
+        status.textContent = "This assessment is already saved in this browser.";
+        if (saveButton) {
+            saveButton.textContent = "ASSESSMENT SAVED";
+            saveButton.disabled = true;
+        }
+        return;
+    }
+
     const record = {
-        id: Date.now(),
-        date: new Date().toISOString(),
-        approved: false,
-        ...currentResult
+        ...currentResult,
+        id: currentResult.id || (
+            window.crypto && typeof window.crypto.randomUUID === "function"
+                ? window.crypto.randomUUID()
+                : "assessment-" + Date.now() + "-" + Math.random().toString(36).slice(2)
+        ),
+        date: currentResult.date || new Date().toISOString(),
+        approved: currentResult.approved === true
     };
 
-    records.unshift(record);
+    try {
+        records.unshift(record);
+        setRecords(records);
+        currentResult = record;
 
-    setRecords(records);
+        status.textContent = "Assessment saved successfully to this browser. You can find it in Assessment History.";
+        if (saveButton) {
+            saveButton.textContent = "ASSESSMENT SAVED";
+            saveButton.disabled = true;
+        }
 
-    document.getElementById("status").textContent =
-        "Assessment saved to this browser.";
-
-    currentResult = null;
-
-    updateDashboard();
+        updateDashboard();
+        updateHistory();
+    } catch (error) {
+        console.error("Assessment save failed:", error);
+        status.textContent = "Could not save this assessment. Your browser storage may be full or unavailable. Export existing records before trying again.";
+    }
 }
 
 // PRINT
 
 function printReport() {
+    if (!currentResult) {
+        document.getElementById("status").textContent =
+            "There is no assessment report to print. Evaluate or open a saved assessment first.";
+        return;
+    }
+
+    const result = document.getElementById("result");
+    if (!result || result.style.display === "none") {
+        document.getElementById("status").textContent =
+            "The assessment report is not currently visible. Open the report and try printing again.";
+        return;
+    }
+
     window.print();
 }
 
