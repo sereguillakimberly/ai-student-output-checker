@@ -39,6 +39,50 @@ const upload = multer({
     }
 });
 
+// Extract the student's slogan from a camera photo or uploaded image.
+app.post("/transcribe", upload.single("image"), async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: "Please capture or upload a slogan photo." });
+        }
+
+        const response = await ai.models.generateContent({
+            model: MODEL,
+            contents: [{
+                role: "user",
+                parts: [
+                    {
+                        text: "Read and transcribe only the words that are visibly written in this student slogan image. Preserve the original wording, spelling, language, and line breaks as closely as possible. Do not translate, correct, summarize, or add commentary. If no text is legible, return an empty response."
+                    },
+                    {
+                        inlineData: {
+                            mimeType: req.file.mimetype,
+                            data: req.file.buffer.toString("base64")
+                        }
+                    }
+                ]
+            }]
+        });
+
+        res.json({ text: (response.text || "").trim() });
+    } catch (error) {
+        console.error("Slogan transcription error:", {
+            message: error.message,
+            status: error.status || error.statusCode || null,
+            code: error.code || null
+        });
+
+        const status = error.status || error.statusCode;
+        const message = status === 401 || status === 403
+            ? "Gemini authentication failed. Check the server's API key and model access."
+            : status === 429
+                ? "Gemini request limit reached. Please wait and try again."
+                : "The slogan photo could not be read. Please try again with a clearer image.";
+
+        res.status(500).json({ error: message });
+    }
+});
+
 const defaultRubrics = {
     slogan: [
         { name: "Topic Relevance", weight: 30 },
