@@ -1,5 +1,5 @@
-const CACHE_NAME = "student-output-checker-v1";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "student-output-checker-access-v2";
+const APP_SHELL = ["/", "/access.html", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();
@@ -13,12 +13,12 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/evaluate") || url.pathname.startsWith("/transcribe")) return;
+  if (url.pathname.startsWith("/evaluate") || url.pathname.startsWith("/transcribe") || url.pathname === "/app" || url.pathname === "/index.html") return;
   event.respondWith(fetch(request).then(response => {
     if (response && response.ok) {
       const copy = response.clone();
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
     }
     return response;
-  }).catch(() => caches.match(request).then(cached => cached || caches.match("/index.html"))));
+  }).catch(() => caches.match(request).then(cached => cached || caches.match("/access.html") || caches.match("/"))));
 });
