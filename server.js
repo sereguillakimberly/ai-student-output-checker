@@ -4,6 +4,7 @@ require("dotenv").config();
 const express = require("express");
 const multer = require("multer");
 const { GoogleGenAI } = require("@google/genai");
+const { createClient } = require("@supabase/supabase-js");
 const path = require("path");
 
 const app = express();
@@ -16,10 +17,44 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 });
 
-app.use(express.static(path.join(__dirname, "public")));
+
 app.use(express.json({ limit: "1mb" }));
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+const SUPABASE_URL = process.env.SUPABASE_URL || "";
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "";
+const ADMIN_EMAIL = "sereguillakimberly98@gmail.com";
+
+async function getAuthenticatedAccess(req) {
+    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return { error: "Authentication service is not configured on the server.", status: 503 };
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!token) return { error: "Please log in to continue.", status: 401 };
+    const userClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: "Bearer " + token } } });
+    const { data: userData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !userData || !userData.user) return { error: "Your login session is invalid or expired. Please log in again.", status: 401 };
+    const user = userData.user;
+    if ((user.email || "").toLowerCase() === ADMIN_EMAIL) return { user, userClient, isAdmin: true, subscription: null };
+    const { data: subscription, error: subscriptionError } = await userClient.from("teacher_subscriptions").select("status,expires_at,sheets_used,monthly_sheet_limit").eq("user_id", user.id).maybeSingle();
+    if (subscriptionError) return { error: "Could not verify your subscription. Please try again.", status: 503 };
+    if (!subscription || subscription.status !== "active" || !subscription.expires_at || new Date(subscription.expires_at) <= new Date()) return { error: "Your subscription is not active. Submit your GCash payment and wait for administrator approval.", status: 403, code: "SUBSCRIPTION_REQUIRED" };
+    return { user, userClient, isAdmin: false, subscription };
+}
+
+async function requireTeacherAccess(req, res, next) {
+    try { const access = await getAuthenticatedAccess(req); if (access.error) return res.status(access.status).json({ error: access.error, code: access.code || "ACCESS_DENIED" }); req.authAccess = access; next(); }
+    catch (error) { console.error("Authentication check failed:", error.message); res.status(500).json({ error: "Unable to verify account access." }); }
+}
+
+app.get("/", (req, res) => res.sendFile(path.join(__dirname, "public", "access.html")));
+app.get("/index.html", (req, res) => res.redirect("/"));
+app.get("/app", async (req, res) => {
+    try { const access = await getAuthenticatedAccess(req); if (access.error) return res.status(access.status).json({ error: access.error, code: access.code || "ACCESS_DENIED" }); res.sendFile(path.join(__dirname, "public", "index.html")); }
+    catch (error) { console.error("App access check failed:", error.message); res.status(500).json({ error: "Unable to verify account access." }); }
+});
+app.use(express.static(path.join(__dirname, "public"), { index: false }));
+
 
 const upload = multer({
     storage: multer.memoryStorage(),
@@ -40,7 +75,7 @@ const upload = multer({
 });
 
 // Extract the student's slogan from a camera photo or uploaded image.
-app.post("/transcribe", upload.single("image"), async (req, res) => {
+app.post("/transcribe", requireTeacherAccess, upload.single("image"), async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: "Please capture or upload a slogan photo." });
@@ -165,7 +200,7 @@ const ratingValues = {
     1: 60
 };
 
-app.post("/evaluate", upload.single("image"), async (req, res) => {
+app.post("/evaluate", requireTeacherAccess, upload.single("image"), async (req, res) => {
     try {
         const {
             school,
@@ -248,6 +283,11 @@ app.post("/evaluate", upload.single("image"), async (req, res) => {
             });
         }
 
+        if (!req.authAccess.isAdmin) {
+            const { data: allowance, error: allowanceError } = await req.authAccess.userClient.rpc("consume_teacher_sheet");
+            if (allowanceError) { console.error("Usage allowance check failed:", allowanceError.message); return res.status(503).json({ error: "Could not verify your sheet allowance. Please try again." }); }
+            if (allowance !== true) return res.status(403).json({ error: "Your 500-sheet subscription allowance has been used. Renew your subscription to continue.", code: "LIMIT_REACHED" });
+        }
         const rubricDescription = rubric.map(
             (item, index) =>
                 `${index + 1}. ${item.name} (${item.weight}%)`
