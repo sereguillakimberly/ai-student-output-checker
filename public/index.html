@@ -594,6 +594,7 @@ footer {
 <section id="historyPage" class="page">
 
     <h2>Assessment History</h2>
+    <p class="muted">Saved assessments are kept in this browser on this device. Use Export CSV regularly to keep a backup or transfer records.</p>
 
     <div class="card">
 
@@ -1224,9 +1225,12 @@ function addTextList(id, items) {
 }
 
 function displayResult(data) {
+    const assessedAt = data.date ? new Date(data.date) : new Date();
+    const dateLabel = Number.isNaN(assessedAt.getTime())
+        ? new Date().toLocaleString()
+        : assessedAt.toLocaleString();
     document.getElementById("studentInfo").textContent =
-        `${data.student} | ${data.section} | ${data.gradeLevel}
-         | ${data.subject} | ${data.topic}`;
+        `Teacher: ${data.teacher || "Not specified"} | Student: ${data.student} | Section: ${data.section} | Grade: ${data.gradeLevel} | Subject: ${data.subject} | Topic: ${data.topic} | Date: ${dateLabel}`;
 
     document.getElementById("score").textContent =
         data.percentage + "%";
@@ -1312,25 +1316,36 @@ function saveAssessment() {
                 : "assessment-" + Date.now() + "-" + Math.random().toString(36).slice(2)
         ),
         date: currentResult.date || new Date().toISOString(),
+        savedAt: new Date().toISOString(),
         approved: currentResult.approved === true
     };
 
     try {
-        records.unshift(record);
-        setRecords(records);
-        currentResult = record;
+        const updatedRecords = [record, ...records.filter(
+            item => String(item.id) !== String(record.id)
+        )];
+        setRecords(updatedRecords);
 
-        status.textContent = "Assessment saved successfully to this browser. You can find it in Assessment History.";
+        const savedRecord = getRecords().find(
+            item => String(item.id) === String(record.id)
+        );
+        if (!savedRecord) throw new Error("Browser storage did not confirm the saved assessment.");
+
+        currentResult = savedRecord;
+        status.textContent = "Assessment saved successfully in this browser. Open Assessment History to retrieve it. Export your records regularly for backup.";
         if (saveButton) {
             saveButton.textContent = "ASSESSMENT SAVED";
             saveButton.disabled = true;
         }
-
         updateDashboard();
         updateHistory();
     } catch (error) {
         console.error("Assessment save failed:", error);
-        status.textContent = "Could not save this assessment. Your browser storage may be full or unavailable. Export existing records before trying again.";
+        status.textContent = "Could not save this assessment. Browser storage may be full or disabled. Export existing records or free browser storage, then try again.";
+        if (saveButton) {
+            saveButton.disabled = false;
+            saveButton.textContent = "TRY SAVING AGAIN";
+        }
     }
 }
 
@@ -1344,12 +1359,14 @@ function printReport() {
     }
 
     const result = document.getElementById("result");
-    if (!result || result.style.display === "none") {
+    if (!result) {
         document.getElementById("status").textContent =
-            "The assessment report is not currently visible. Open the report and try printing again.";
+            "The assessment report could not be found. Please evaluate the student again."; 
         return;
     }
 
+    result.style.display = "block";
+    result.setAttribute("aria-hidden", "false");
     window.print();
 }
 
