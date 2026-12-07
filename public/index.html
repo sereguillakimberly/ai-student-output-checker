@@ -1312,6 +1312,7 @@ async function transcribeSloganPhoto(file) {
 
         const response = await fetch("/transcribe", {
             method: "POST",
+            headers: { "Authorization": "Bearer " + (JSON.parse(localStorage.getItem("sb-bgpovklsrzrkseeriyda-auth-token") || "{}").access_token || "") },
             body: data
         });
         const result = await response.json();
@@ -1481,6 +1482,7 @@ form.addEventListener("submit", async event => {
 
         const response = await fetch("/evaluate", {
             method: "POST",
+            headers: { "Authorization": "Bearer " + (JSON.parse(localStorage.getItem("sb-bgpovklsrzrkseeriyda-auth-token") || "{}").access_token || "") },
             body: data
         });
 
