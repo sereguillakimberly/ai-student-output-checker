@@ -17,65 +17,50 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 });
 
-const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
-const GROQ_MODEL = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
+const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || "";
+const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || "";
+const CLOUDFLARE_MODEL = process.env.CLOUDFLARE_AI_MODEL || "@cf/moondream/moondream3.1-9B-A2B";
 
-// Secondary provider: Groq Qwen supports text + image inputs and strict JSON output.
-async function generateGroqAssessment({ instructions, imageFile, resultSchema }) {
-    if (!GROQ_API_KEY) {
-        const error = new Error("The backup AI provider is not configured. Add GROQ_API_KEY in Render to enable automatic backup evaluation.");
-        error.provider = "Groq";
+// Secondary provider: Cloudflare Workers AI Moondream supports text and image questions.
+async function generateCloudflareAssessment({ instructions, imageFile }) {
+    if (!CLOUDFLARE_ACCOUNT_ID || !CLOUDFLARE_API_TOKEN) {
+        const error = new Error("Cloudflare Workers AI backup is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Render.");
+        error.provider = "Cloudflare Workers AI";
         error.status = 503;
         throw error;
     }
-    const messageContent = [{
-        type: "text",
-        text: instructions + "\n\nReturn ONLY a JSON object that strictly follows the supplied assessment schema. Score exactly the listed rubric criteria, in the same order, with integer scores from 1 to 4."
-    }];
-    if (imageFile) {
-        messageContent.push({
-            type: "image_url",
-            image_url: { url: `data:${imageFile.mimetype};base64,${imageFile.buffer.toString("base64")}` }
-        });
-    }
+    const question = instructions + "\n\nReturn ONLY a valid JSON object with keys criteria, strengths, improvements, overall_feedback, and suggested_revision. The criteria array must contain exactly the rubric criteria in the same order, each with name, integer score from 1 to 4, and explanation. Do not include Markdown fences or commentary.";
+    const requestBody = { task: "query", question, reasoning: false, temperature: 0.2, max_tokens: 4096 };
+    if (imageFile) requestBody.image = `data:${imageFile.mimetype};base64,${imageFile.buffer.toString("base64")}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60000);
     try {
-        const apiResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        const apiResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CLOUDFLARE_ACCOUNT_ID)}/ai/run/${encodeURIComponent(CLOUDFLARE_MODEL)}`, {
             method: "POST",
-            headers: { "Authorization": "Bearer " + GROQ_API_KEY, "Content-Type": "application/json" },
-            body: JSON.stringify({
-                model: GROQ_MODEL,
-                messages: [{ role: "user", content: messageContent }],
-                temperature: 0.2,
-                max_completion_tokens: 4096,
-                reasoning_effort: "none",
-                response_format: {
-                    type: "json_schema",
-                    json_schema: { name: "student_output_assessment", strict: true, schema: resultSchema }
-                }
-            }),
+            headers: { "Authorization": "Bearer " + CLOUDFLARE_API_TOKEN, "Content-Type": "application/json" },
+            body: JSON.stringify(requestBody),
             signal: controller.signal
         });
         const payload = await apiResponse.json().catch(() => ({}));
-        if (!apiResponse.ok) {
-            const error = new Error(payload.error?.message || payload.message || "Groq returned an unsuccessful response.");
-            error.status = apiResponse.status;
-            error.provider = "Groq";
+        if (!apiResponse.ok || payload.success === false) {
+            const detail = payload.errors?.map(item => item.message).filter(Boolean).join("; ");
+            const error = new Error(detail || payload.error?.message || "Cloudflare Workers AI returned an unsuccessful response.");
+            error.status = apiResponse.status || 502;
+            error.provider = "Cloudflare Workers AI";
             throw error;
         }
-        const text = payload.choices?.[0]?.message?.content;
+        const text = payload.result?.answer;
         if (typeof text !== "string" || !text.trim()) {
-            const error = new Error("Groq returned an empty assessment.");
-            error.provider = "Groq";
+            const error = new Error("Cloudflare Workers AI returned an empty assessment.");
+            error.provider = "Cloudflare Workers AI";
             error.status = 502;
             throw error;
         }
         return { text };
     } catch (error) {
         if (error.name === "AbortError") {
-            const timeoutError = new Error("Groq backup evaluation timed out.");
-            timeoutError.provider = "Groq";
+            const timeoutError = new Error("Cloudflare Workers AI backup evaluation timed out.");
+            timeoutError.provider = "Cloudflare Workers AI";
             timeoutError.status = 504;
             throw timeoutError;
         }
@@ -525,7 +510,7 @@ ASSESSMENT RULES:
             });
         }
 
-        // Try Gemini first. Retry provider failures, then fail over to Groq if configured.
+        // Try Gemini first. Retry provider failures, then fail over to Cloudflare Workers AI if configured.
         let response;
         let evaluationProvider = "Gemini";
         try {
@@ -549,17 +534,17 @@ ASSESSMENT RULES:
                 }
             }
         } catch (aiError) {
-            if (!GROQ_API_KEY) throw aiError;
-            console.warn("Gemini evaluation unavailable; switching to Groq backup provider.", {
+            if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) throw aiError;
+            console.warn("Gemini evaluation unavailable; switching to Cloudflare Workers AI backup provider.", {
                 status: aiError.status || aiError.statusCode || null,
                 code: aiError.code || null
             });
-            response = await generateGroqAssessment({
+            response = await generateCloudflareAssessment({
                 instructions,
                 imageFile: imageOutput ? req.file : null,
                 resultSchema
             });
-            evaluationProvider = "Groq";
+            evaluationProvider = "Cloudflare Workers AI";
         }
 
         if (!response.text) {
@@ -648,8 +633,8 @@ ASSESSMENT RULES:
         const status = error.status || error.statusCode;
         let message = "The AI evaluation could not be completed. Please try again.";
 
-        if (error.provider === "Groq") {
-            message = "Gemini was unavailable and the Groq backup could not complete the evaluation. Please try again shortly. Your sheet allowance was not used.";
+        if (error.provider === "Cloudflare Workers AI") {
+            message = "Gemini was unavailable and the Cloudflare Workers AI backup could not complete the evaluation. Please try again shortly. Your sheet allowance was not used.";
         } else if (status === 401) {
             message = "Gemini authentication failed. Check the server API key. A configured backup provider will be attempted automatically.";
         } else if (status === 403) {
