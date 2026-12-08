@@ -17,6 +17,74 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 });
 
+const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
+const GROQ_MODEL = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
+
+// Secondary provider: Groq Qwen supports text + image inputs and strict JSON output.
+async function generateGroqAssessment({ instructions, imageFile, resultSchema }) {
+    if (!GROQ_API_KEY) {
+        const error = new Error("The backup AI provider is not configured. Add GROQ_API_KEY in Render to enable automatic backup evaluation.");
+        error.provider = "Groq";
+        error.status = 503;
+        throw error;
+    }
+    const messageContent = [{
+        type: "text",
+        text: instructions + "\\n\\nReturn ONLY a JSON object that strictly follows the supplied assessment schema. Score exactly the listed rubric criteria, in the same order, with integer scores from 1 to 4."
+    }];
+    if (imageFile) {
+        messageContent.push({
+            type: "image_url",
+            image_url: { url: `data:${imageFile.mimetype};base64,${imageFile.buffer.toString("base64")}` }
+        });
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    try {
+        const apiResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + GROQ_API_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({
+                model: GROQ_MODEL,
+                messages: [{ role: "user", content: messageContent }],
+                temperature: 0.2,
+                max_completion_tokens: 4096,
+                reasoning_effort: "none",
+                response_format: {
+                    type: "json_schema",
+                    json_schema: { name: "student_output_assessment", strict: true, schema: resultSchema }
+                }
+            }),
+            signal: controller.signal
+        });
+        const payload = await apiResponse.json().catch(() => ({}));
+        if (!apiResponse.ok) {
+            const error = new Error(payload.error?.message || payload.message || "Groq returned an unsuccessful response.");
+            error.status = apiResponse.status;
+            error.provider = "Groq";
+            throw error;
+        }
+        const text = payload.choices?.[0]?.message?.content;
+        if (typeof text !== "string" || !text.trim()) {
+            const error = new Error("Groq returned an empty assessment.");
+            error.provider = "Groq";
+            error.status = 502;
+            throw error;
+        }
+        return { text };
+    } catch (error) {
+        if (error.name === "AbortError") {
+            const timeoutError = new Error("Groq backup evaluation timed out.");
+            timeoutError.provider = "Groq";
+            timeoutError.status = 504;
+            throw timeoutError;
+        }
+        throw error;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
 
 app.use(express.json({ limit: "1mb" }));
 
@@ -457,29 +525,41 @@ ASSESSMENT RULES:
             });
         }
 
-        // Retry temporary Gemini capacity/network availability failures without
-        // changing the rubric or sending duplicate sheet-credit deductions.
+        // Try Gemini first. Retry provider failures, then fail over to Groq if configured.
         let response;
-        for (let attempt = 1; attempt <= 3; attempt++) {
-            try {
-                response = await ai.models.generateContent({
-                    model: MODEL,
-                    contents: [{ role: "user", parts: content }],
-                    config: {
-                        responseMimeType: "application/json",
-                        responseSchema: resultSchema,
-                    }
-                });
-                break;
-            } catch (aiError) {
-                const aiStatus = Number(aiError.status || aiError.statusCode || aiError.error?.code);
-                const transient = [500, 502, 503, 504].includes(aiStatus) ||
-                    /UNAVAILABLE|high demand|temporarily unavailable/i.test(aiError.message || "");
-                if (!transient || attempt === 3) throw aiError;
-                const waitMs = attempt * 1200;
-                console.warn(`Gemini evaluation temporarily unavailable (attempt ${attempt}/3); retrying in ${waitMs}ms.`);
-                await new Promise(resolve => setTimeout(resolve, waitMs));
+        let evaluationProvider = "Gemini";
+        try {
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    response = await ai.models.generateContent({
+                        model: MODEL,
+                        contents: [{ role: "user", parts: content }],
+                        config: { responseMimeType: "application/json", responseSchema: resultSchema }
+                    });
+                    break;
+                } catch (aiError) {
+                    const aiStatus = Number(aiError.status || aiError.statusCode || aiError.error?.code);
+                    const networkFailure = ["ENOTFOUND", "ECONNRESET", "ETIMEDOUT", "EAI_AGAIN"].includes(aiError.code);
+                    const retryable = [401, 403, 404, 408, 429, 500, 502, 503, 504].includes(aiStatus) ||
+                        networkFailure || /UNAVAILABLE|high demand|temporarily unavailable|overloaded/i.test(aiError.message || "");
+                    if (!retryable || attempt === 3) throw aiError;
+                    const waitMs = attempt * 1000;
+                    console.warn(`Gemini evaluation failed (attempt ${attempt}/3); retrying in ${waitMs}ms.`);
+                    await new Promise(resolve => setTimeout(resolve, waitMs));
+                }
             }
+        } catch (aiError) {
+            if (!GROQ_API_KEY) throw aiError;
+            console.warn("Gemini evaluation unavailable; switching to Groq backup provider.", {
+                status: aiError.status || aiError.statusCode || null,
+                code: aiError.code || null
+            });
+            response = await generateGroqAssessment({
+                instructions,
+                imageFile: imageOutput ? req.file : null,
+                resultSchema
+            });
+            evaluationProvider = "Groq";
         }
 
         if (!response.text) {
@@ -551,6 +631,7 @@ ASSESSMENT RULES:
             rubric,
             percentage,
             performance,
+            aiProvider: evaluationProvider,
             ...result
         });
 
@@ -567,12 +648,14 @@ ASSESSMENT RULES:
         const status = error.status || error.statusCode;
         let message = "The AI evaluation could not be completed. Please try again.";
 
-        if (status === 401) {
-            message = "Gemini authentication failed. Check that GEMINI_API_KEY is valid and correctly configured in your hosting environment.";
+        if (error.provider === "Groq") {
+            message = "Gemini was unavailable and the Groq backup could not complete the evaluation. Please try again shortly. Your sheet allowance was not used.";
+        } else if (status === 401) {
+            message = "Gemini authentication failed. Check the server API key. A configured backup provider will be attempted automatically.";
         } else if (status === 403) {
-            message = "Gemini denied this request. Check your Google AI Studio API key and model access.";
+            message = "Gemini denied this request. Check the Google AI Studio API key and model access. A configured backup provider will be attempted automatically.";
         } else if (status === 429) {
-            message = "Gemini free-tier limit reached. Wait for the quota to reset, reduce request frequency, or check your Google AI Studio API limits.";
+            message = "Gemini rate limit was reached. The system attempted the configured backup provider; please try again if it is also busy.";
         } else if (status === 400) {
             message = "Gemini rejected the evaluation request. Check the submitted content and request configuration.";
         } else if (status === 404) {
