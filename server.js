@@ -390,11 +390,6 @@ app.post("/evaluate", requireTeacherAccess, upload.single("image"), async (req, 
             });
         }
 
-        if (!req.authAccess.isAdmin && !req.authAccess.isComplimentary) {
-            const { data: allowance, error: allowanceError } = await req.authAccess.userClient.rpc("consume_teacher_sheet");
-            if (allowanceError) { console.error("Usage allowance check failed:", allowanceError.message); return res.status(503).json({ error: "Could not verify your sheet allowance. Please try again." }); }
-            if (allowance !== true) return res.status(403).json({ error: "Your 500-sheet subscription allowance has been used. Renew your subscription to continue.", code: "LIMIT_REACHED" });
-        }
         const rubricDescription = rubric.map(
             (item, index) =>
                 `${index + 1}. ${item.name} (${item.weight}%)`
@@ -462,14 +457,30 @@ ASSESSMENT RULES:
             });
         }
 
-        const response = await ai.models.generateContent({
-            model: MODEL,
-            contents: [{ role: "user", parts: content }],
-            config: {
-                responseMimeType: "application/json",
-                responseSchema: resultSchema,
+        // Retry temporary Gemini capacity/network availability failures without
+        // changing the rubric or sending duplicate sheet-credit deductions.
+        let response;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                response = await ai.models.generateContent({
+                    model: MODEL,
+                    contents: [{ role: "user", parts: content }],
+                    config: {
+                        responseMimeType: "application/json",
+                        responseSchema: resultSchema,
+                    }
+                });
+                break;
+            } catch (aiError) {
+                const aiStatus = Number(aiError.status || aiError.statusCode || aiError.error?.code);
+                const transient = [500, 502, 503, 504].includes(aiStatus) ||
+                    /UNAVAILABLE|high demand|temporarily unavailable/i.test(aiError.message || "");
+                if (!transient || attempt === 3) throw aiError;
+                const waitMs = attempt * 1200;
+                console.warn(`Gemini evaluation temporarily unavailable (attempt ${attempt}/3); retrying in ${waitMs}ms.`);
+                await new Promise(resolve => setTimeout(resolve, waitMs));
             }
-        });
+        }
 
         if (!response.text) {
             throw new Error("No AI assessment was returned.");
@@ -486,6 +497,19 @@ ASSESSMENT RULES:
             )
         ) {
             throw new Error("AI returned an invalid rubric assessment.");
+        }
+
+        // Consume one sheet only after Gemini returned a valid assessment.
+        // Failed/temporarily unavailable AI requests must not use a teacher's allowance.
+        if (!req.authAccess.isAdmin && !req.authAccess.isComplimentary) {
+            const { data: allowance, error: allowanceError } = await req.authAccess.userClient.rpc("consume_teacher_sheet");
+            if (allowanceError) {
+                console.error("Usage allowance check failed:", allowanceError.message);
+                return res.status(503).json({ error: "The assessment was generated, but your sheet allowance could not be verified. Please try again." });
+            }
+            if (allowance !== true) {
+                return res.status(403).json({ error: "Your 500-sheet subscription allowance has been used. Renew your subscription to continue.", code: "LIMIT_REACHED" });
+            }
         }
 
         // Weighted score calculation.
@@ -553,6 +577,9 @@ ASSESSMENT RULES:
             message = "Gemini rejected the evaluation request. Check the submitted content and request configuration.";
         } else if (status === 404) {
             message = "The requested Gemini model was not found. Check GEMINI_MODEL and the models available to your API key.";
+        } else if ([500, 502, 503, 504].includes(Number(status)) ||
+                   /UNAVAILABLE|high demand|temporarily unavailable/i.test(error.message || "")) {
+            message = "Gemini is temporarily busy. The system retried automatically, but the AI service is still unavailable. Please wait a moment and try again. Your sheet allowance was not used.";
         } else if (!status && (error.code === "ENOTFOUND" || error.code === "ECONNRESET" || error.code === "ETIMEDOUT")) {
             message = "The server could not connect to Gemini. Check the hosting service's internet connection and try again.";
         } else if (error.message === "No AI assessment was returned." ||
@@ -560,7 +587,8 @@ ASSESSMENT RULES:
             message = error.message;
         }
 
-        res.status(500).json({
+        const httpStatus = [400, 401, 403, 404, 429, 500, 502, 503, 504].includes(Number(status)) ? Number(status) : 500;
+        res.status(httpStatus).json({
             error: message,
             requestId: error.request_id || null
         });
