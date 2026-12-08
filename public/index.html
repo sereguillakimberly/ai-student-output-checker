@@ -625,6 +625,7 @@ main {
         📋 Rubric Settings
     </button>
     <button data-page="reportsPage">📈 Custom Reports</button>
+    <button data-page="learningAnalyticsPage">📊 Learning Analytics</button>
     <button data-page="teacherAssistantPage">✨ AI Teacher Assistant</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
 </nav>
@@ -925,6 +926,23 @@ main {
 
 <section id="reportsPage" class="page"><h2>Custom Assessment Reports</h2><div class="card no-print"><div class="grid-two"><div><label>School</label><input id="reportSchool"></div><div><label>Teacher</label><input id="reportTeacher"></div><div><label>Subject</label><input id="reportSubject"></div><div><label>Grade Level</label><input id="reportGrade"></div><div><label>From</label><input id="reportFrom" type="date"></div><div><label>To</label><input id="reportTo" type="date"></div></div><button type="button" class="action" id="runReportButton">GENERATE REPORT</button><button type="button" class="action secondary" id="exportReportButton">EXPORT CSV</button><button type="button" class="action secondary" id="printReportSummaryButton">PRINT REPORT</button></div><div class="card" id="reportPrintArea"><h3>Assessment Summary</h3><p id="reportMeta"></p><div class="stats"><div class="card"><div class="muted">Assessments</div><div class="stat-number" id="reportCount">0</div></div><div class="card"><div class="muted">Average Score</div><div class="stat-number" id="reportAverage">0%</div></div><div class="card"><div class="muted">Highest Score</div><div class="stat-number" id="reportHighest">0%</div></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>School</th><th>Teacher</th><th>Student</th><th>Grade</th><th>Subject</th><th>Category</th><th>Score</th></tr></thead><tbody id="reportTable"></tbody></table></div></div></section>
 <section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
+<!-- LEARNING ANALYTICS: reads saved assessment history only; does not change grading -->
+<section id="learningAnalyticsPage" class="page">
+    <h2>Learning Analytics</h2>
+    <p class="muted">Review class performance patterns from assessments saved in this browser. These insights do not change student scores.</p>
+    <div class="stats">
+        <div class="card"><div class="muted">Saved Assessments</div><div class="stat-number" id="analyticsTotal">0</div></div>
+        <div class="card"><div class="muted">Class Average</div><div class="stat-number" id="analyticsAverage">0%</div></div>
+        <div class="card"><div class="muted">Needs Improvement</div><div class="stat-number" id="analyticsNeedsSupport">0</div></div>
+    </div>
+    <div class="card"><h3>Performance by Subject</h3><div class="table-wrap"><table><thead><tr><th>Subject</th><th>Assessments</th><th>Average Score</th><th>Needs Improvement</th></tr></thead><tbody id="analyticsSubjectTable"></tbody></table></div></div>
+    <div class="card"><h3>Performance by Grade Level</h3><div class="table-wrap"><table><thead><tr><th>Grade Level</th><th>Assessments</th><th>Average Score</th><th>Outstanding</th></tr></thead><tbody id="analyticsGradeTable"></tbody></table></div></div>
+    <div class="card"><h3>Results by Output Type</h3><div class="table-wrap"><table><thead><tr><th>Output Type</th><th>Assessments</th><th>Average Score</th></tr></thead><tbody id="analyticsTypeTable"></tbody></table></div></div>
+    <div class="card"><h3>Suggested Areas for Teacher Review</h3><ul id="analyticsSuggestions"><li>Save assessment reports to see class insights.</li></ul><p class="muted">Suggestions are based only on saved scores. Review individual work and classroom context before making instructional decisions.</p></div>
+    <p class="muted">Data note: assessment history is stored in this browser's local storage. Analytics shown here include only records saved on this device/browser.</p>
+    <button type="button" class="action secondary" id="refreshLearningAnalytics">REFRESH ANALYTICS</button>
+</section>
+
 <!-- AI TEACHER ASSISTANT -->
 <section id="teacherAssistantPage" class="page">
     <h2>AI Teacher Assistant</h2>
@@ -1074,9 +1092,74 @@ document.querySelectorAll("[data-page]").forEach(button => {
             loadRubricEditor();
         }
         if (button.dataset.page === "reportsPage") renderCustomReport();
+        if (button.dataset.page === "learningAnalyticsPage") renderLearningAnalytics();
         if (button.dataset.page === "rosterPage") renderRoster();
     });
 });
+
+// LEARNING ANALYTICS — read-only summary of saved assessment records.
+function renderLearningAnalytics() {
+    const records = getRecords().filter(record => Number.isFinite(Number(record.percentage)));
+    const average = records.length ? records.reduce((sum, record) => sum + Number(record.percentage), 0) / records.length : 0;
+    const needsSupport = records.filter(record => Number(record.percentage) < 75).length;
+    document.getElementById("analyticsTotal").textContent = String(records.length);
+    document.getElementById("analyticsAverage").textContent = average.toFixed(1) + "%";
+    document.getElementById("analyticsNeedsSupport").textContent = String(needsSupport);
+
+    function summarize(key) {
+        const groups = new Map();
+        records.forEach(record => {
+            const label = String(record[key] || "Not specified").trim() || "Not specified";
+            if (!groups.has(label)) groups.set(label, []);
+            groups.get(label).push(Number(record.percentage));
+        });
+        return Array.from(groups.entries()).map(([label, scores]) => ({
+            label, count: scores.length,
+            average: scores.reduce((sum, score) => sum + score, 0) / scores.length,
+            needsSupport: scores.filter(score => score < 75).length,
+            outstanding: scores.filter(score => score >= 90).length
+        })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    }
+    function fillTable(id, rows, includeSupport, includeOutstanding) {
+        const body = document.getElementById(id);
+        body.replaceChildren();
+        if (!rows.length) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 4; td.textContent = "No saved assessment data yet.";
+            tr.appendChild(td); body.appendChild(tr); return;
+        }
+        rows.forEach(row => {
+            const tr = document.createElement("tr");
+            [row.label, String(row.count), row.average.toFixed(1) + "%"].forEach(value => {
+                const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
+            });
+            if (includeSupport) { const td = document.createElement("td"); td.textContent = String(row.needsSupport); tr.appendChild(td); }
+            if (includeOutstanding) { const td = document.createElement("td"); td.textContent = String(row.outstanding); tr.appendChild(td); }
+            body.appendChild(tr);
+        });
+    }
+    fillTable("analyticsSubjectTable", summarize("subject"), true, false);
+    fillTable("analyticsGradeTable", summarize("gradeLevel"), false, true);
+    fillTable("analyticsTypeTable", summarize("type"), false, false);
+
+    const suggestions = document.getElementById("analyticsSuggestions");
+    suggestions.replaceChildren();
+    if (!records.length) {
+        const li = document.createElement("li"); li.textContent = "Save assessment reports to see class insights."; suggestions.appendChild(li);
+    } else {
+        const weakSubjects = summarize("subject").filter(group => group.average < 75);
+        const weakGrades = summarize("gradeLevel").filter(group => group.average < 75);
+        const li = document.createElement("li");
+        li.textContent = needsSupport
+            ? needsSupport + " saved assessment(s) are below 75%. Review the related criteria and provide targeted feedback."
+            : "No saved assessment averages are below 75%. Continue monitoring individual learning needs.";
+        suggestions.appendChild(li);
+        weakSubjects.forEach(group => { const item = document.createElement("li"); item.textContent = "Review learning activities in " + group.label + " (average " + group.average.toFixed(1) + "%)."; suggestions.appendChild(item); });
+        weakGrades.forEach(group => { const item = document.createElement("li"); item.textContent = "Check whether learners in " + group.label + " need additional practice (average " + group.average.toFixed(1) + "%)."; suggestions.appendChild(item); });
+    }
+}
+document.getElementById("refreshLearningAnalytics").addEventListener("click", renderLearningAnalytics);
 
 // AI TEACHER ASSISTANT
 const teacherAssistantButton = document.getElementById("generateTeacherResource");
