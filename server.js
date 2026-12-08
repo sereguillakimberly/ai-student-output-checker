@@ -141,8 +141,7 @@ app.post("/teacher-assistant", requireTeacherAccess, async (req, res) => {
             "School-based or other curriculum"
         ];
         const allowedPeriods = [
-            "Not specified", "Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4",
-            "1st Semester", "2nd Semester", "Summer"
+            "Not specified", "Term 1", "Term 2", "Term 3"
         ];
         if (typeof gradeLevel !== "string" || !gradeLevel.trim() || gradeLevel.length > 60 ||
             typeof subject !== "string" || !subject.trim() || subject.length > 120 ||
