@@ -30,7 +30,7 @@ async function generateGroqAssessment({ instructions, imageFile, resultSchema })
     }
     const messageContent = [{
         type: "text",
-        text: instructions + "\\n\\nReturn ONLY a JSON object that strictly follows the supplied assessment schema. Score exactly the listed rubric criteria, in the same order, with integer scores from 1 to 4."
+        text: instructions + "\n\nReturn ONLY a JSON object that strictly follows the supplied assessment schema. Score exactly the listed rubric criteria, in the same order, with integer scores from 1 to 4."
     }];
     if (imageFile) {
         messageContent.push({
