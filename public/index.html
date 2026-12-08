@@ -625,6 +625,7 @@ main {
         📋 Rubric Settings
     </button>
     <button data-page="reportsPage">📈 Custom Reports</button>
+    <button data-page="teacherAssistantPage">✨ AI Teacher Assistant</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
 </nav>
 
@@ -924,6 +925,64 @@ main {
 
 <section id="reportsPage" class="page"><h2>Custom Assessment Reports</h2><div class="card no-print"><div class="grid-two"><div><label>School</label><input id="reportSchool"></div><div><label>Teacher</label><input id="reportTeacher"></div><div><label>Subject</label><input id="reportSubject"></div><div><label>Grade Level</label><input id="reportGrade"></div><div><label>From</label><input id="reportFrom" type="date"></div><div><label>To</label><input id="reportTo" type="date"></div></div><button type="button" class="action" id="runReportButton">GENERATE REPORT</button><button type="button" class="action secondary" id="exportReportButton">EXPORT CSV</button><button type="button" class="action secondary" id="printReportSummaryButton">PRINT REPORT</button></div><div class="card" id="reportPrintArea"><h3>Assessment Summary</h3><p id="reportMeta"></p><div class="stats"><div class="card"><div class="muted">Assessments</div><div class="stat-number" id="reportCount">0</div></div><div class="card"><div class="muted">Average Score</div><div class="stat-number" id="reportAverage">0%</div></div><div class="card"><div class="muted">Highest Score</div><div class="stat-number" id="reportHighest">0%</div></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>School</th><th>Teacher</th><th>Student</th><th>Grade</th><th>Subject</th><th>Category</th><th>Score</th></tr></thead><tbody id="reportTable"></tbody></table></div></div></section>
 <section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
+<!-- AI TEACHER ASSISTANT -->
+<section id="teacherAssistantPage" class="page">
+    <h2>AI Teacher Assistant</h2>
+    <p class="muted">Create classroom-ready teaching resources for Philippine learners. Review and adapt AI-generated materials before using them.</p>
+    <div class="card">
+        <div class="grid-two">
+            <div>
+                <label for="assistantGrade">Grade Level *</label>
+                <select id="assistantGrade" required>
+                    <option value="">Select grade level</option>
+                    <option>Kindergarten</option><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+                </select>
+            </div>
+            <div>
+                <label for="assistantSubject">Learning Area / Subject *</label>
+                <input id="assistantSubject" maxlength="120" placeholder="e.g. Science, Filipino, Mathematics">
+            </div>
+        </div>
+        <label for="assistantTopic">Topic or lesson focus *</label>
+        <textarea id="assistantTopic" rows="2" maxlength="500" placeholder="e.g. The water cycle, fractions, reading comprehension"></textarea>
+        <div class="grid-two">
+            <div>
+                <label for="assistantResource">What would you like to create?</label>
+                <select id="assistantResource">
+                    <option value="lesson plan">Lesson plan</option>
+                    <option value="classroom activity">Classroom activity</option>
+                    <option value="worksheet">Printable worksheet</option>
+                    <option value="quiz">Quiz with answer key</option>
+                    <option value="performance task">Performance task</option>
+                    <option value="rubric">Assessment rubric</option>
+                    <option value="answer key">Answer key</option>
+                    <option value="differentiated activity">Differentiated learning activity</option>
+                </select>
+            </div>
+            <div>
+                <label for="assistantLanguage">Output language</label>
+                <select id="assistantLanguage">
+                    <option>English</option><option>Filipino</option><option>Cebuano</option><option>Hiligaynon</option><option>Ilocano</option>
+                </select>
+            </div>
+        </div>
+        <label for="assistantCompetency">Learning competency (optional)</label>
+        <textarea id="assistantCompetency" rows="2" maxlength="1200" placeholder="Paste the exact competency or learning standard from your official curriculum guide, if available."></textarea>
+        <label for="assistantInstructions">Additional instructions (optional)</label>
+        <textarea id="assistantInstructions" rows="2" maxlength="1500" placeholder="e.g. 40-minute class, group activity, low-cost materials, mixed ability learners"></textarea>
+        <button type="button" class="action" id="generateTeacherResource">GENERATE TEACHING RESOURCE</button>
+        <p id="teacherAssistantStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card" id="teacherAssistantResultCard" style="display:none">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+            <h3 style="margin:0">Your Teaching Resource</h3>
+            <div><button type="button" class="action secondary" id="copyTeacherResource">COPY</button><button type="button" class="action secondary" id="printTeacherResource">PRINT</button></div>
+        </div>
+        <pre id="teacherAssistantOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;margin-top:16px"></pre>
+        <p class="muted">Review the generated material for accuracy, curriculum fit, learner needs, and school requirements before classroom use.</p>
+    </div>
+</section>
+
 <!-- RUBRIC SETTINGS -->
 
 <section id="rubricPage" class="page">
@@ -1017,6 +1076,63 @@ document.querySelectorAll("[data-page]").forEach(button => {
         if (button.dataset.page === "reportsPage") renderCustomReport();
         if (button.dataset.page === "rosterPage") renderRoster();
     });
+});
+
+// AI TEACHER ASSISTANT
+const teacherAssistantButton = document.getElementById("generateTeacherResource");
+let latestTeacherResource = "";
+teacherAssistantButton.addEventListener("click", async () => {
+    const gradeLevel = document.getElementById("assistantGrade").value;
+    const subject = document.getElementById("assistantSubject").value.trim();
+    const topic = document.getElementById("assistantTopic").value.trim();
+    const status = document.getElementById("teacherAssistantStatus");
+    if (!gradeLevel || !subject || !topic) {
+        status.textContent = "Please select a grade level and enter a subject and topic.";
+        return;
+    }
+    teacherAssistantButton.disabled = true;
+    teacherAssistantButton.textContent = "CREATING YOUR RESOURCE...";
+    status.textContent = "The AI is preparing a classroom-ready resource. This may take a little while.";
+    document.getElementById("teacherAssistantResultCard").style.display = "none";
+    try {
+        const auth = JSON.parse(localStorage.getItem("sb-bgpovklsrzrkseeriyda-auth-token") || "{}");
+        if (!auth.access_token) throw new Error("Your login session could not be found. Please log in again.");
+        const response = await fetch("/teacher-assistant", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + auth.access_token },
+            body: JSON.stringify({
+                gradeLevel, subject, topic,
+                resourceType: document.getElementById("assistantResource").value,
+                language: document.getElementById("assistantLanguage").value,
+                competency: document.getElementById("assistantCompetency").value,
+                additionalInstructions: document.getElementById("assistantInstructions").value
+            })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "The resource could not be generated.");
+        latestTeacherResource = result.output || "";
+        document.getElementById("teacherAssistantOutput").textContent = latestTeacherResource;
+        document.getElementById("teacherAssistantResultCard").style.display = "block";
+        status.textContent = "Your teaching resource is ready. Please review it before classroom use.";
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        teacherAssistantButton.disabled = false;
+        teacherAssistantButton.textContent = "GENERATE TEACHING RESOURCE";
+    }
+});
+document.getElementById("copyTeacherResource").addEventListener("click", async () => {
+    if (!latestTeacherResource) return;
+    try { await navigator.clipboard.writeText(latestTeacherResource); document.getElementById("teacherAssistantStatus").textContent = "Resource copied to clipboard."; }
+    catch { document.getElementById("teacherAssistantStatus").textContent = "Copy is unavailable in this browser. Select the generated text and copy it manually."; }
+});
+document.getElementById("printTeacherResource").addEventListener("click", () => {
+    if (!latestTeacherResource) return;
+    const win = window.open("", "_blank");
+    if (!win) { document.getElementById("teacherAssistantStatus").textContent = "Please allow pop-ups to print this resource."; return; }
+    const safe = latestTeacherResource.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    win.document.write("<!doctype html><html><head><title>Teaching Resource</title><meta charset='utf-8'><style>body{font:15px Arial,sans-serif;max-width:850px;margin:35px auto;padding:0 20px;line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><h2>AI Teacher Assistant – Teaching Resource</h2><pre>"+safe+"</pre></body></html>");
+    win.document.close(); win.focus(); win.print();
 });
 
 // DEFAULT RUBRICS
