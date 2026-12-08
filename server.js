@@ -137,6 +137,7 @@ app.post("/teacher-assistant", requireTeacherAccess, async (req, res) => {
             "MATATAG Curriculum (K–10)",
             "K to 12 Basic Education Curriculum / MELCs",
             "Senior High School Curriculum",
+            "Strengthened Senior High School Curriculum",
             "School-based or other curriculum"
         ];
         const allowedPeriods = [
