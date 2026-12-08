@@ -125,48 +125,90 @@ app.post("/transcribe", requireTeacherAccess, upload.single("image"), async (req
 // AI TEACHER ASSISTANT — creates teacher resources without consuming answer-sheet credits.
 app.post("/teacher-assistant", requireTeacherAccess, async (req, res) => {
     try {
-        const { gradeLevel, subject, topic, resourceType, language, additionalInstructions, competency } = req.body || {};
+        const {
+            gradeLevel, subject, topic, resourceType, language,
+            additionalInstructions, competency, curriculumFramework,
+            period, competencyCode, contentStandard, performanceStandard
+        } = req.body || {};
         const allowedResources = ["lesson plan", "classroom activity", "worksheet", "quiz", "performance task", "rubric", "answer key", "differentiated activity"];
         const allowedLanguages = ["English", "Filipino", "Cebuano", "Hiligaynon", "Ilocano"];
+        const allowedFrameworks = [
+            "Not specified",
+            "MATATAG Curriculum (K–10)",
+            "K to 12 Basic Education Curriculum / MELCs",
+            "Senior High School Curriculum",
+            "School-based or other curriculum"
+        ];
+        const allowedPeriods = [
+            "Not specified", "Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4",
+            "1st Semester", "2nd Semester", "Summer"
+        ];
         if (typeof gradeLevel !== "string" || !gradeLevel.trim() || gradeLevel.length > 60 ||
             typeof subject !== "string" || !subject.trim() || subject.length > 120 ||
             typeof topic !== "string" || !topic.trim() || topic.length > 500 ||
-            !allowedResources.includes(resourceType) || !allowedLanguages.includes(language || "English")) {
-            return res.status(400).json({ error: "Please provide a grade level, subject, topic, resource type, and supported language." });
+            !allowedResources.includes(resourceType) || !allowedLanguages.includes(language || "English") ||
+            !allowedFrameworks.includes(curriculumFramework || "Not specified") ||
+            !allowedPeriods.includes(period || "Not specified")) {
+            return res.status(400).json({ error: "Please provide a valid grade level, subject, topic, resource type, curriculum framework, period, and supported language." });
         }
         const safeCompetency = typeof competency === "string" ? competency.trim().slice(0, 1200) : "";
+        const safeCompetencyCode = typeof competencyCode === "string" ? competencyCode.trim().slice(0, 100) : "";
+        const safeContentStandard = typeof contentStandard === "string" ? contentStandard.trim().slice(0, 1000) : "";
+        const safePerformanceStandard = typeof performanceStandard === "string" ? performanceStandard.trim().slice(0, 1000) : "";
         const safeInstructions = typeof additionalInstructions === "string" ? additionalInstructions.trim().slice(0, 1500) : "";
+        const hasOfficialReference = Boolean(safeCompetency || safeCompetencyCode || safeContentStandard || safePerformanceStandard);
         const prompt = `You are an experienced, supportive teaching assistant helping educators in the Philippines.
-Create a practical, classroom-ready ${resourceType} for the following context.
+Create a practical, classroom-ready ${resourceType} and make its curriculum alignment explicit.
 
 GRADE LEVEL: ${gradeLevel}
 LEARNING AREA / SUBJECT: ${subject}
 TOPIC: ${topic}
 OUTPUT LANGUAGE: ${language || "English"}
-${safeCompetency ? "TEACHER-PROVIDED LEARNING COMPETENCY: " + safeCompetency : "No official competency was supplied. Do not invent a DepEd competency code or claim verified curriculum alignment."}
+CURRICULUM FRAMEWORK SELECTED BY TEACHER: ${curriculumFramework || "Not specified"}
+QUARTER / SEMESTER: ${period || "Not specified"}
+TEACHER-PROVIDED COMPETENCY CODE: ${safeCompetencyCode || "Not supplied"}
+TEACHER-PROVIDED LEARNING COMPETENCY: ${safeCompetency || "Not supplied"}
+TEACHER-PROVIDED CONTENT STANDARD: ${safeContentStandard || "Not supplied"}
+TEACHER-PROVIDED PERFORMANCE STANDARD: ${safePerformanceStandard || "Not supplied"}
 ${safeInstructions ? "ADDITIONAL TEACHER INSTRUCTIONS: " + safeInstructions : ""}
 
-Requirements:
+CURRICULUM ALIGNMENT RULES (IMPORTANT):
+- Treat the selected framework and all pasted standards/codes as teacher-provided reference information, not as independently verified official curriculum data.
+- Never invent, guess, autocomplete, or alter a DepEd competency code, official standard, curriculum citation, or required quarter placement.
+- If a teacher-provided competency or standard exists, quote or faithfully restate it, identify its key knowledge/skills, and map each learning objective, activity, and assessment component to that reference.
+- Include a clearly labeled alignment table with columns: Teacher-provided competency/standard, Learning objective, Learning activity/resource section, Evidence of learning/assessment.
+- Make the resource's objectives measurable and ensure the activity and assessment actually provide evidence for the stated competency.
+- If only a code is provided without its wording, do not infer the official wording. Mark the reference as code supplied; wording needs teacher verification, and ask the teacher to consult the official guide.
+- If no official competency or standard is provided, create only a provisional topic-based alignment using suggested learning objectives. Clearly label it "Suggested alignment — not verified against an official curriculum guide" and do not claim MATATAG, MELCs, or DepEd compliance.
+- If the chosen framework, grade level, subject, or period appear inconsistent, flag the mismatch for teacher review instead of silently correcting it.
+- Do not present AI-generated suggestions as official DepEd curriculum requirements.
+
+RESOURCE REQUIREMENTS:
 - Make the material age-appropriate, inclusive, practical, and realistic for Philippine classrooms.
 - Use familiar Philippine contexts and examples where appropriate, without stereotyping.
 - Give clear headings, numbered steps, and ready-to-use content.
 - For quizzes, include an answer key and a sensible mix of question types when appropriate.
 - For lesson plans or activities, include objectives, materials, procedure, time estimates, and a quick way to check learning.
-- For rubrics, use clear observable criteria and performance descriptions; make point totals explicit.
+- For rubrics, use clear observable criteria and performance descriptions; make point totals explicit and tie criteria to the stated learning objectives.
 - For worksheets, include student directions and enough space or prompts for responses.
-- Do not fabricate official DepEd policy, curriculum codes, or references. If curriculum alignment is requested but details are missing, label it as a teacher-review draft.
 - Keep student information private; do not request names or sensitive personal data.
-- End with a brief "Teacher Review" note reminding the teacher to check accuracy and adapt the resource to the actual learners and school requirements.
+- End with a brief "Teacher Review" note reminding the teacher to verify alignment against the current official curriculum guide and adapt the resource to actual learners and school requirements.
 Return the complete resource in clean, readable Markdown.`;
 
         const response = await ai.models.generateContent({
             model: MODEL,
             contents: [{ role: "user", parts: [{ text: prompt }] }],
-            config: { temperature: 0.6, maxOutputTokens: 4096 }
+            config: { temperature: 0.5, maxOutputTokens: 5000 }
         });
         const output = (response.text || "").trim();
         if (!output) return res.status(502).json({ error: "The AI assistant did not return a resource. Please try again." });
-        res.json({ output, resourceType, language: language || "English" });
+        res.json({
+            output,
+            resourceType,
+            language: language || "English",
+            curriculumFramework: curriculumFramework || "Not specified",
+            alignmentBasis: hasOfficialReference ? "teacher-provided-reference" : "provisional-topic-based"
+        });
     } catch (error) {
         console.error("AI Teacher Assistant error:", {
             message: error.message,
