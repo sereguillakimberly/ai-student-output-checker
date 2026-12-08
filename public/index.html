@@ -984,8 +984,38 @@ main {
                 </select>
             </div>
         </div>
-        <label for="assistantCompetency">Learning competency (optional)</label>
-        <textarea id="assistantCompetency" rows="2" maxlength="1200" placeholder="Paste the exact competency or learning standard from your official curriculum guide, if available."></textarea>
+        <div class="card" style="background:#fdf4ff;border-color:#f1c8df;margin-top:16px">
+            <h3 style="margin-top:0">Curriculum Alignment</h3>
+            <p class="muted">Choose the curriculum reference used by your school. For reliable alignment, paste the exact competency wording from your official guide; AI-generated suggestions are not official DepEd verification.</p>
+            <div class="grid-two">
+                <div>
+                    <label for="assistantCurriculum">Curriculum framework</label>
+                    <select id="assistantCurriculum">
+                        <option value="Not specified">Not specified / I am not sure</option>
+                        <option value="MATATAG Curriculum (K–10)">MATATAG Curriculum (K–10)</option>
+                        <option value="K to 12 Basic Education Curriculum / MELCs">K to 12 Basic Education Curriculum / MELCs</option>
+                        <option value="Senior High School Curriculum">Senior High School Curriculum</option>
+                        <option value="School-based or other curriculum">School-based / Other curriculum</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="assistantPeriod">Quarter / Semester</label>
+                    <select id="assistantPeriod">
+                        <option value="Not specified">Not specified</option>
+                        <option>Quarter 1</option><option>Quarter 2</option><option>Quarter 3</option><option>Quarter 4</option>
+                        <option>1st Semester</option><option>2nd Semester</option><option>Summer</option>
+                    </select>
+                </div>
+            </div>
+            <label for="assistantCompetencyCode">Official competency code (optional)</label>
+            <input id="assistantCompetencyCode" maxlength="100" placeholder="Enter the code exactly as shown in your curriculum guide">
+            <label for="assistantCompetency">Learning competency / standard (recommended)</label>
+            <textarea id="assistantCompetency" rows="3" maxlength="1200" placeholder="Paste the exact competency or learning standard from your official curriculum guide."></textarea>
+            <label for="assistantContentStandard">Content standard (optional)</label>
+            <textarea id="assistantContentStandard" rows="2" maxlength="1000" placeholder="Paste the relevant content standard, if available."></textarea>
+            <label for="assistantPerformanceStandard">Performance standard (optional)</label>
+            <textarea id="assistantPerformanceStandard" rows="2" maxlength="1000" placeholder="Paste the relevant performance standard, if available."></textarea>
+        </div>
         <label for="assistantInstructions">Additional instructions (optional)</label>
         <textarea id="assistantInstructions" rows="2" maxlength="1500" placeholder="e.g. 40-minute class, group activity, low-cost materials, mixed ability learners"></textarea>
         <button type="button" class="action" id="generateTeacherResource">GENERATE TEACHING RESOURCE</button>
@@ -1187,7 +1217,12 @@ teacherAssistantButton.addEventListener("click", async () => {
                 gradeLevel, subject, topic,
                 resourceType: document.getElementById("assistantResource").value,
                 language: document.getElementById("assistantLanguage").value,
+                curriculumFramework: document.getElementById("assistantCurriculum").value,
+                period: document.getElementById("assistantPeriod").value,
+                competencyCode: document.getElementById("assistantCompetencyCode").value,
                 competency: document.getElementById("assistantCompetency").value,
+                contentStandard: document.getElementById("assistantContentStandard").value,
+                performanceStandard: document.getElementById("assistantPerformanceStandard").value,
                 additionalInstructions: document.getElementById("assistantInstructions").value
             })
         });
