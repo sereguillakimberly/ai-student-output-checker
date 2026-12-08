@@ -1730,7 +1730,7 @@ form.addEventListener("submit", async event => {
 
         displayResult(result);
 
-        status.textContent = "AI assessment completed. Please review the report.";
+        status.textContent = result.aiProvider === "Groq" ? "AI assessment completed using the backup AI provider (Groq). Please review the report." : "AI assessment completed using Gemini. Please review the report.";
 
     } catch (error) {
         status.textContent = error.message;
