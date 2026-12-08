@@ -121,6 +121,68 @@ app.post("/transcribe", requireTeacherAccess, upload.single("image"), async (req
     }
 });
 
+
+// AI TEACHER ASSISTANT — creates teacher resources without consuming answer-sheet credits.
+app.post("/teacher-assistant", requireTeacherAccess, async (req, res) => {
+    try {
+        const { gradeLevel, subject, topic, resourceType, language, additionalInstructions, competency } = req.body || {};
+        const allowedResources = ["lesson plan", "classroom activity", "worksheet", "quiz", "performance task", "rubric", "answer key", "differentiated activity"];
+        const allowedLanguages = ["English", "Filipino", "Cebuano", "Hiligaynon", "Ilocano"];
+        if (typeof gradeLevel !== "string" || !gradeLevel.trim() || gradeLevel.length > 60 ||
+            typeof subject !== "string" || !subject.trim() || subject.length > 120 ||
+            typeof topic !== "string" || !topic.trim() || topic.length > 500 ||
+            !allowedResources.includes(resourceType) || !allowedLanguages.includes(language || "English")) {
+            return res.status(400).json({ error: "Please provide a grade level, subject, topic, resource type, and supported language." });
+        }
+        const safeCompetency = typeof competency === "string" ? competency.trim().slice(0, 1200) : "";
+        const safeInstructions = typeof additionalInstructions === "string" ? additionalInstructions.trim().slice(0, 1500) : "";
+        const prompt = `You are an experienced, supportive teaching assistant helping educators in the Philippines.
+Create a practical, classroom-ready ${resourceType} for the following context.
+
+GRADE LEVEL: ${gradeLevel}
+LEARNING AREA / SUBJECT: ${subject}
+TOPIC: ${topic}
+OUTPUT LANGUAGE: ${language || "English"}
+${safeCompetency ? "TEACHER-PROVIDED LEARNING COMPETENCY: " + safeCompetency : "No official competency was supplied. Do not invent a DepEd competency code or claim verified curriculum alignment."}
+${safeInstructions ? "ADDITIONAL TEACHER INSTRUCTIONS: " + safeInstructions : ""}
+
+Requirements:
+- Make the material age-appropriate, inclusive, practical, and realistic for Philippine classrooms.
+- Use familiar Philippine contexts and examples where appropriate, without stereotyping.
+- Give clear headings, numbered steps, and ready-to-use content.
+- For quizzes, include an answer key and a sensible mix of question types when appropriate.
+- For lesson plans or activities, include objectives, materials, procedure, time estimates, and a quick way to check learning.
+- For rubrics, use clear observable criteria and performance descriptions; make point totals explicit.
+- For worksheets, include student directions and enough space or prompts for responses.
+- Do not fabricate official DepEd policy, curriculum codes, or references. If curriculum alignment is requested but details are missing, label it as a teacher-review draft.
+- Keep student information private; do not request names or sensitive personal data.
+- End with a brief "Teacher Review" note reminding the teacher to check accuracy and adapt the resource to the actual learners and school requirements.
+Return the complete resource in clean, readable Markdown.`;
+
+        const response = await ai.models.generateContent({
+            model: MODEL,
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            config: { temperature: 0.6, maxOutputTokens: 4096 }
+        });
+        const output = (response.text || "").trim();
+        if (!output) return res.status(502).json({ error: "The AI assistant did not return a resource. Please try again." });
+        res.json({ output, resourceType, language: language || "English" });
+    } catch (error) {
+        console.error("AI Teacher Assistant error:", {
+            message: error.message,
+            status: error.status || error.statusCode || null,
+            code: error.code || null
+        });
+        const status = error.status || error.statusCode;
+        const message = status === 429
+            ? "The AI request limit has been reached. Please wait a moment and try again."
+            : status === 401 || status === 403
+                ? "The AI service could not authorize this request. Please contact the administrator."
+                : "The AI Teacher Assistant could not create the resource. Please try again.";
+        res.status(500).json({ error: message });
+    }
+});
+
 const defaultRubrics = {
     slogan: [
         { name: "Topic Relevance", weight: 30 },
