@@ -1497,7 +1497,7 @@ document.getElementById("exportTeacherWord").addEventListener("click", async () 
             }
             const clean = trimmed.replace(/^[-*+]\s+/, "• ").replace(/\*\*(.*?)\*\*/g, "$1").replace(/[*_\x60]/g, "");
             return new Paragraph({ children: [new TextRun({ text: clean, size: 22 })], spacing: { after: 80 } });
-        });
+        }));
         const doc = new Document({ sections: [{ properties: { page: { margin: { top: 900, right: 900, bottom: 900, left: 900 } } }, children: paragraphs }] });
         const blob = await Packer.toBlob(doc);
         const url = URL.createObjectURL(blob);
