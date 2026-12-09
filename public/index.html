@@ -627,6 +627,7 @@ main {
     <button data-page="reportsPage">📈 Custom Reports</button>
     <button data-page="learningAnalyticsPage">📊 Learning Analytics</button>
     <button data-page="teacherAssistantPage">✨ AI Teacher Assistant</button>
+    <button data-page="questionPaperPage">📝 Question Paper Generator</button>
     <button data-page="teacherProfilePage">👤 Teacher Profile</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
 </nav>
@@ -1061,6 +1062,69 @@ main {
         <h3>My Saved Teaching Resources</h3>
         <p class="muted">Resources are saved in this browser on this device. They are not synced to other devices.</p>
         <div id="savedTeacherResourcesList" aria-live="polite"></div>
+    </div>
+</section>
+
+<!-- QUESTION PAPER GENERATOR -->
+<section id="questionPaperPage" class="page">
+    <h2>Question Paper Generator</h2>
+    <p class="muted">Create editable examinations, answer keys, and a Table of Specifications. This module is separate from the Exam Scanner and does not use answer-sheet credits.</p>
+    <div class="card">
+        <div class="grid-two">
+            <div>
+                <label for="paperGrade">Grade Level *</label>
+                <select id="paperGrade" required>
+                    <option value="">Select grade level</option>
+                    <option>Kindergarten</option><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+                </select>
+            </div>
+            <div>
+                <label for="paperSubject">Subject / Learning Area *</label>
+                <input id="paperSubject" maxlength="120" placeholder="e.g. Science, English, Mathematics">
+            </div>
+        </div>
+        <label for="paperTopic">Topics / Coverage *</label>
+        <textarea id="paperTopic" rows="3" maxlength="700" placeholder="List the lessons, concepts, or coverage for this examination"></textarea>
+        <label>Question Types * (select one or more)</label>
+        <div class="grid-two" style="margin-top:8px">
+            <label style="font-weight:normal;margin-top:0"><input type="checkbox" class="paper-question-type" value="Multiple choice" checked style="display:inline;width:auto;margin-right:7px">Multiple choice</label>
+            <label style="font-weight:normal;margin-top:0"><input type="checkbox" class="paper-question-type" value="True or false" checked style="display:inline;width:auto;margin-right:7px">True or false</label>
+            <label style="font-weight:normal;margin-top:0"><input type="checkbox" class="paper-question-type" value="Identification" checked style="display:inline;width:auto;margin-right:7px">Identification</label>
+            <label style="font-weight:normal;margin-top:0"><input type="checkbox" class="paper-question-type" value="Matching type" style="display:inline;width:auto;margin-right:7px">Matching type</label>
+            <label style="font-weight:normal;margin-top:0"><input type="checkbox" class="paper-question-type" value="Enumeration" style="display:inline;width:auto;margin-right:7px">Enumeration</label>
+            <label style="font-weight:normal;margin-top:0"><input type="checkbox" class="paper-question-type" value="Short answer" style="display:inline;width:auto;margin-right:7px">Short answer</label>
+            <label style="font-weight:normal;margin-top:0"><input type="checkbox" class="paper-question-type" value="Essay" style="display:inline;width:auto;margin-right:7px">Essay</label>
+        </div>
+        <div class="grid-two">
+            <div><label for="paperQuestionCount">Number of questions *</label><input id="paperQuestionCount" type="number" min="5" max="60" value="30"></div>
+            <div><label for="paperTotalPoints">Total points *</label><input id="paperTotalPoints" type="number" min="5" max="200" value="50"></div>
+            <div><label for="paperDifficulty">Difficulty *</label><select id="paperDifficulty"><option>Mixed</option><option>Easy</option><option>Moderate</option><option>Challenging</option></select></div>
+            <div><label for="paperLanguage">Output language *</label><select id="paperLanguage"><option>English</option><option>Filipino</option><option>Cebuano</option><option>Hiligaynon</option><option>Ilocano</option></select></div>
+        </div>
+        <label for="paperFramework">Curriculum framework (optional)</label>
+        <select id="paperFramework">
+            <option>Not specified</option><option>MATATAG Curriculum (K–10)</option><option>K to 12 Basic Education Curriculum / MELCs</option><option>Senior High School Curriculum</option><option>Strengthened Senior High School Curriculum</option><option>School-based or other curriculum</option>
+        </select>
+        <label for="paperCompetency">Learning competency / objectives (optional)</label>
+        <textarea id="paperCompetency" rows="2" maxlength="1200" placeholder="Paste the learning competency or objectives you want assessed"></textarea>
+        <label for="paperInstructions">Additional instructions (optional)</label>
+        <textarea id="paperInstructions" rows="2" maxlength="1500" placeholder="e.g. include real-life situations, use local examples, 60-minute test"></textarea>
+        <label style="font-weight:normal"><input type="checkbox" id="paperIncludeTOS" checked style="display:inline;width:auto;margin-right:8px">Include Table of Specifications (TOS)</label>
+        <button type="button" class="action" id="generateQuestionPaper">GENERATE EXAMINATION</button>
+        <p id="questionPaperStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card" id="questionPaperResultCard" style="display:none">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+            <h3 style="margin:0">Generated Examination Package</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="action secondary" id="copyQuestionPaper">COPY</button>
+                <button type="button" class="action secondary" id="printQuestionPaper">PRINT</button>
+                <button type="button" class="action secondary" id="downloadQuestionPaperWord">DOWNLOAD WORD</button>
+                <button type="button" class="action secondary" id="downloadQuestionPaperPdf">DOWNLOAD PDF</button>
+            </div>
+        </div>
+        <pre id="questionPaperOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;margin-top:16px"></pre>
+        <p class="muted">Review the answer key, point totals, TOS, and curriculum alignment before administering the examination.</p>
     </div>
 </section>
 
@@ -2536,6 +2600,121 @@ document.querySelector('input[name="student"]').addEventListener("change", event
 
 updateOutputType();
 updateDashboard();
+
+
+/* QUESTION PAPER GENERATOR — independent of scanner and grading workflows. */
+let latestQuestionPaper = "";
+let latestQuestionPaperMeta = null;
+const questionPaperButton = document.getElementById("generateQuestionPaper");
+questionPaperButton.addEventListener("click", async () => {
+    const gradeLevel = document.getElementById("paperGrade").value;
+    const subject = document.getElementById("paperSubject").value.trim();
+    const topic = document.getElementById("paperTopic").value.trim();
+    const questionTypes = Array.from(document.querySelectorAll(".paper-question-type:checked")).map(el => el.value);
+    const questionCount = Number(document.getElementById("paperQuestionCount").value);
+    const totalPoints = Number(document.getElementById("paperTotalPoints").value);
+    const status = document.getElementById("questionPaperStatus");
+    if (!gradeLevel || !subject || !topic || !questionTypes.length) {
+        status.textContent = "Please select a grade, enter the subject and coverage, and choose at least one question type.";
+        return;
+    }
+    if (!Number.isInteger(questionCount) || questionCount < 5 || questionCount > 60 || !Number.isFinite(totalPoints) || totalPoints < 5 || totalPoints > 200) {
+        status.textContent = "Use 5–60 questions and a total of 5–200 points.";
+        return;
+    }
+    questionPaperButton.disabled = true;
+    questionPaperButton.textContent = "GENERATING EXAMINATION...";
+    status.textContent = "Preparing the examination, answer key, and requested TOS. This may take a little while.";
+    document.getElementById("questionPaperResultCard").style.display = "none";
+    try {
+        const auth = JSON.parse(localStorage.getItem("sb-bgpovklsrzrkseeriyda-auth-token") || "{}");
+        if (!auth.access_token) throw new Error("Your login session could not be found. Please log in again.");
+        const response = await fetch("/question-paper", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + auth.access_token },
+            body: JSON.stringify({
+                gradeLevel, subject, topic, questionTypes, questionCount, totalPoints,
+                difficulty: document.getElementById("paperDifficulty").value,
+                language: document.getElementById("paperLanguage").value,
+                curriculumFramework: document.getElementById("paperFramework").value,
+                competency: document.getElementById("paperCompetency").value,
+                additionalInstructions: document.getElementById("paperInstructions").value,
+                includeTOS: document.getElementById("paperIncludeTOS").checked
+            })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "The examination could not be generated.");
+        latestQuestionPaper = result.output || "";
+        if (!latestQuestionPaper) throw new Error("The generator returned an empty examination.");
+        latestQuestionPaperMeta = { gradeLevel, subject, topic, createdAt: new Date().toISOString() };
+        document.getElementById("questionPaperOutput").textContent = latestQuestionPaper;
+        document.getElementById("questionPaperResultCard").style.display = "block";
+        status.textContent = "Your examination package is ready. Review it before printing or administering.";
+        document.getElementById("questionPaperResultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+        status.textContent = error.message || "The examination could not be generated. Please try again.";
+    } finally {
+        questionPaperButton.disabled = false;
+        questionPaperButton.textContent = "GENERATE EXAMINATION";
+    }
+});
+function getQuestionPaperText() {
+    return latestQuestionPaper || document.getElementById("questionPaperOutput").textContent || "";
+}
+function questionPaperFilename(extension) {
+    const meta = latestQuestionPaperMeta || {};
+    const base = [meta.subject || "Examination", meta.gradeLevel || "Grade"].join("_").replace(/[^a-z0-9_-]+/gi, "_");
+    return "TEACHWISE_" + base + "." + extension;
+}
+document.getElementById("copyQuestionPaper").addEventListener("click", async () => {
+    const content = getQuestionPaperText();
+    if (!content) return;
+    try {
+        await navigator.clipboard.writeText(content);
+        document.getElementById("questionPaperStatus").textContent = "Examination package copied.";
+    } catch {
+        document.getElementById("questionPaperStatus").textContent = "Copy was blocked by the browser. Select the examination text and copy it manually.";
+    }
+});
+document.getElementById("printQuestionPaper").addEventListener("click", () => {
+    const content = getQuestionPaperText();
+    if (!content) return;
+    const win = window.open("", "_blank");
+    if (!win) { document.getElementById("questionPaperStatus").textContent = "Allow pop-ups to print the examination."; return; }
+    const safe = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    win.document.write("<!doctype html><html><head><title>TEACHWISE Examination</title><style>body{font-family:Arial,sans-serif;color:#111;margin:18mm;line-height:1.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit} @page{margin:15mm}</style></head><body><pre>" + safe + "</pre></body></html>");
+    win.document.close(); win.focus(); win.print();
+});
+document.getElementById("downloadQuestionPaperWord").addEventListener("click", () => {
+    const content = getQuestionPaperText();
+    if (!content) return;
+    const safe = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const html = "<!doctype html><html><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;line-height:1.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><pre>" + safe + "</pre></body></html>";
+    const blob = new Blob(["\ufeff", html], { type: "application/msword" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url; link.download = questionPaperFilename("doc"); link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+document.getElementById("downloadQuestionPaperPdf").addEventListener("click", () => {
+    const content = getQuestionPaperText();
+    if (!content) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        document.getElementById("questionPaperStatus").textContent = "PDF export is unavailable. Please use Print and choose Save as PDF.";
+        return;
+    }
+    const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    const margin = 15, pageWidth = pdf.internal.pageSize.getWidth(), pageHeight = pdf.internal.pageSize.getHeight();
+    const lines = pdf.splitTextToSize(content, pageWidth - margin * 2);
+    let y = margin;
+    lines.forEach(line => {
+        const wrapped = pdf.splitTextToSize(line, pageWidth - margin * 2);
+        wrapped.forEach(part => {
+            if (y > pageHeight - margin) { pdf.addPage(); y = margin; }
+            pdf.text(part, margin, y); y += 6;
+        });
+    });
+    pdf.save(questionPaperFilename("pdf"));
+});
 
 </script>
 
