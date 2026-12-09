@@ -1,5 +1,5 @@
 {
-  "name": "ai-student-output-checker-v2",
+  "name": "teachwise",
   "version": "2.0.0",
   "description": "TEACHWISE — Education & Assessment Suite",
   "main": "server.js",
