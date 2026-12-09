@@ -1,7 +1,7 @@
 {
   "name": "ai-student-output-checker-v2",
   "version": "2.0.0",
-  "description": "Teacher AI Student Assessment Platform",
+  "description": "TEACHWISE — Education & Assessment Suite",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
