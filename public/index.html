@@ -865,6 +865,15 @@ header { position:relative; padding-right:190px; }
 
     </div>
 
+    <div class="card" id="teachwiseDraftsCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3 style="margin:0">My Drafts</h3>
+            <span class="muted">Automatically saved on this device</span>
+        </div>
+        <p class="muted">Continue unfinished teaching resources or examination plans.</p>
+        <div id="teachwiseDraftsList" aria-live="polite"><p class="muted">Loading drafts…</p></div>
+    </div>
+
     <section class="dashboard-quick-access" aria-labelledby="quickAccessTitle">
         <div class="quick-access-heading">
             <div>
@@ -1267,6 +1276,7 @@ header { position:relative; padding-right:190px; }
         <textarea id="assistantInstructions" rows="2" maxlength="1500" placeholder="e.g. 40-minute class, group activity, low-cost materials, mixed ability learners"></textarea>
         <button type="button" class="action" id="generateTeacherResource">GENERATE TEACHING RESOURCE</button>
         <p id="teacherAssistantStatus" role="status" aria-live="polite"></p>
+        <p id="assistantDraftStatus" class="muted" aria-live="polite">Drafts save automatically as you type.</p>
     </div>
     <div class="card" id="teacherAssistantResultCard" style="display:none">
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
@@ -1387,6 +1397,7 @@ header { position:relative; padding-right:190px; }
         <label style="font-weight:normal"><input type="checkbox" id="paperIncludeTOS" checked style="display:inline;width:auto;margin-right:8px">Include Table of Specifications (TOS)</label>
         <button type="button" class="action" id="generateQuestionPaper">GENERATE EXAMINATION</button>
         <p id="questionPaperStatus" role="status" aria-live="polite"></p>
+        <p id="paperDraftStatus" class="muted" aria-live="polite">Drafts save automatically as you type.</p>
     </div>
     <div class="card" id="questionPaperResultCard" style="display:none">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
@@ -1557,6 +1568,134 @@ function teachwiseUserScope() {
         return auth.user && auth.user.id ? String(auth.user.id) : "local";
     } catch { return "local"; }
 }
+/* TEACHWISE AUTO-SAVE DRAFTS — separate from completed records and teacher resource library. */
+const teachwiseDraftPages = {
+    teacherAssistantPage: {
+        title: "AI Teacher Assistant",
+        fields: ["assistantGrade","assistantSubject","assistantTopic","assistantResource","assistantLanguage","assistantCurriculum","assistantPeriod","assistantCompetencyCode","assistantCompetency","assistantContentStandard","assistantPerformanceStandard","assistantInstructions"],
+        output: "teacherAssistantOutput", resultCard: "teacherAssistantResultCard", status: "assistantDraftStatus"
+    },
+    questionPaperPage: {
+        title: "Question Paper Generator",
+        fields: ["paperGrade","paperSubject","paperTopic","paperQuestionCount","paperTotalPoints","paperDifficulty","paperLanguage","paperFramework","paperCompetency","paperInstructions","paperIncludeTOS"],
+        checks: [".paper-question-type"],
+        output: "questionPaperOutput", resultCard: "questionPaperResultCard", status: "paperDraftStatus"
+    }
+};
+function teachwiseDraftKey() { return "teachwiseDrafts:" + teachwiseUserScope(); }
+function teachwiseLoadDrafts() {
+    try { const value = JSON.parse(localStorage.getItem(teachwiseDraftKey()) || "{}"); return value && typeof value === "object" ? value : {}; }
+    catch { return {}; }
+}
+function teachwiseSaveDraft(page, announce) {
+    const config = teachwiseDraftPages[page];
+    if (!config) return;
+    const data = {};
+    config.fields.forEach(id => {
+        const field = document.getElementById(id);
+        if (field) data[id] = field.type === "checkbox" ? field.checked : field.value;
+    });
+    if (config.checks) data.questionTypes = Array.from(document.querySelectorAll(config.checks[0])).filter(el => el.checked).map(el => el.value);
+    const output = document.getElementById(config.output);
+    if (output && output.textContent.trim()) data.output = output.textContent;
+    const meaningful = Object.entries(data).some(([key,value]) => key === "output" ? String(value).trim() : Array.isArray(value) ? value.length : typeof value === "boolean" ? value : String(value || "").trim());
+    const drafts = teachwiseLoadDrafts();
+    if (!meaningful) {
+        delete drafts[page];
+        localStorage.setItem(teachwiseDraftKey(), JSON.stringify(drafts));
+        renderTeachwiseDrafts();
+        return;
+    }
+    data.updatedAt = new Date().toISOString();
+    drafts[page] = data;
+    try {
+        localStorage.setItem(teachwiseDraftKey(), JSON.stringify(drafts));
+        const status = document.getElementById(config.status);
+        if (status) status.textContent = "Draft saved automatically at " + new Date(data.updatedAt).toLocaleTimeString() + ".";
+        renderTeachwiseDrafts();
+    } catch {
+        const status = document.getElementById(config.status);
+        if (status) status.textContent = "Draft could not be saved. Browser storage may be full.";
+    }
+}
+let teachwiseDraftTimers = {};
+function teachwiseScheduleDraftSave(page) {
+    clearTimeout(teachwiseDraftTimers[page]);
+    teachwiseDraftTimers[page] = setTimeout(() => teachwiseSaveDraft(page, true), 450);
+}
+function teachwiseRestoreDraft(page) {
+    const config = teachwiseDraftPages[page], draft = teachwiseLoadDrafts()[page];
+    if (!config || !draft) return false;
+    config.fields.forEach(id => {
+        const field = document.getElementById(id);
+        if (field && Object.prototype.hasOwnProperty.call(draft,id)) {
+            if (field.type === "checkbox") field.checked = !!draft[id];
+            else field.value = draft[id];
+        }
+    });
+    if (config.checks && Array.isArray(draft.questionTypes)) {
+        document.querySelectorAll(config.checks[0]).forEach(el => el.checked = draft.questionTypes.includes(el.value));
+    }
+    if (draft.output) {
+        document.getElementById(config.output).textContent = draft.output;
+        document.getElementById(config.resultCard).style.display = "block";
+        if (page === "teacherAssistantPage") latestTeacherResource = draft.output;
+        if (page === "questionPaperPage") latestQuestionPaper = draft.output;
+    }
+    const status = document.getElementById(config.status);
+    if (status) status.textContent = "Recovered draft · Last saved " + new Date(draft.updatedAt).toLocaleString() + ".";
+    return true;
+}
+function renderTeachwiseDrafts() {
+    const list = document.getElementById("teachwiseDraftsList");
+    if (!list) return;
+    const drafts = teachwiseLoadDrafts();
+    list.replaceChildren();
+    const entries = Object.entries(teachwiseDraftPages).filter(([page]) => drafts[page]);
+    if (!entries.length) {
+        const empty = document.createElement("p"); empty.className = "muted";
+        empty.textContent = "No unfinished drafts yet. Your work will appear here automatically as you fill in the AI Teacher Assistant or Question Paper Generator.";
+        list.appendChild(empty); return;
+    }
+    entries.forEach(([page,config]) => {
+        const draft = drafts[page], item = document.createElement("div");
+        item.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:9px;padding:12px;margin-top:10px";
+        const info = document.createElement("div"), heading = document.createElement("strong"), detail = document.createElement("p");
+        heading.textContent = config.title;
+        const subject = draft.assistantSubject || draft.paperSubject || "";
+        const topic = draft.assistantTopic || draft.paperTopic || "";
+        detail.className = "muted"; detail.style.margin = "4px 0 0";
+        detail.textContent = [subject,topic,draft.updatedAt ? "Last saved " + new Date(draft.updatedAt).toLocaleString() : ""].filter(Boolean).join(" · ");
+        info.append(heading,detail);
+        const actions = document.createElement("div"); actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+        const resume = document.createElement("button"); resume.type = "button"; resume.className = "action secondary"; resume.textContent = "RESUME";
+        resume.addEventListener("click", () => {
+            const nav = document.querySelector('.sidebar button[data-page="' + page + '"]');
+            if (nav) nav.click();
+            teachwiseRestoreDraft(page);
+            document.getElementById(page).scrollIntoView({behavior:"smooth",block:"start"});
+        });
+        const remove = document.createElement("button"); remove.type = "button"; remove.className = "action secondary"; remove.textContent = "DELETE";
+        remove.addEventListener("click", () => {
+            if (!confirm("Delete this unfinished " + config.title + " draft?")) return;
+            const current = teachwiseLoadDrafts(); delete current[page];
+            localStorage.setItem(teachwiseDraftKey(),JSON.stringify(current));
+            renderTeachwiseDrafts();
+        });
+        actions.append(resume,remove); item.append(info,actions); list.appendChild(item);
+    });
+}
+Object.entries(teachwiseDraftPages).forEach(([page,config]) => {
+    config.fields.forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.addEventListener("input", () => teachwiseScheduleDraftSave(page));
+        if (field) field.addEventListener("change", () => teachwiseScheduleDraftSave(page));
+    });
+    if (config.checks) document.querySelectorAll(config.checks[0]).forEach(field => field.addEventListener("change", () => teachwiseScheduleDraftSave(page)));
+    teachwiseRestoreDraft(page);
+});
+renderTeachwiseDrafts();
+
 function teachwiseProfileKey() { return "teachwiseProfile:" + teachwiseUserScope(); }
 function getTeachwiseProfile() {
     try {
@@ -1822,6 +1961,7 @@ teacherAssistantButton.addEventListener("click", async () => {
         };
         document.getElementById("teacherAssistantOutput").textContent = latestTeacherResource;
         document.getElementById("teacherAssistantResultCard").style.display = "block";
+        teachwiseSaveDraft("teacherAssistantPage");
         status.textContent = "Your teaching resource is ready. Please review it before classroom use.";
     } catch (error) {
         status.textContent = error.message;
@@ -3002,6 +3142,7 @@ questionPaperButton.addEventListener("click", async () => {
         latestQuestionPaperMeta = { gradeLevel, subject, topic, createdAt: new Date().toISOString() };
         document.getElementById("questionPaperOutput").textContent = latestQuestionPaper;
         document.getElementById("questionPaperResultCard").style.display = "block";
+        teachwiseSaveDraft("questionPaperPage");
         status.textContent = "Your examination package is ready. Review it before printing or administering.";
         document.getElementById("questionPaperResultCard").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
