@@ -1378,6 +1378,20 @@ function renderSavedTeacherResources() {
 }
 renderSavedTeacherResources();
 
+function getTeachwiseLessonPlanContext() {
+    if (document.getElementById("assistantResource").value !== "lesson plan") return "";
+    const p = getTeachwiseProfile();
+    const details = [
+        p.teacherName && "Teacher: " + p.teacherName,
+        p.designation && "Designation: " + p.designation,
+        p.schoolName && "School: " + p.schoolName,
+        p.gradeLevel && "Default grade level: " + p.gradeLevel,
+        p.section && "Section: " + p.section,
+        p.schoolYear && "School year: " + p.schoolYear,
+        p.subjects && "Teacher subject assignments: " + p.subjects
+    ].filter(Boolean);
+    return details.length ? "\\nUse these teacher/school details to fill corresponding lesson-plan information fields. Do not invent missing details: " + details.join("; ") : "";
+}
 teacherAssistantButton.addEventListener("click", async () => {
     const gradeLevel = document.getElementById("assistantGrade").value;
     const subject = document.getElementById("assistantSubject").value.trim();
@@ -1407,22 +1421,7 @@ teacherAssistantButton.addEventListener("click", async () => {
                 competency: document.getElementById("assistantCompetency").value,
                 contentStandard: document.getElementById("assistantContentStandard").value,
                 performanceStandard: document.getElementById("assistantPerformanceStandard").value,
-                additionalInstructions: [
-                    document.getElementById("assistantInstructions").value,
-                    ...(document.getElementById("assistantResource").value === "lesson plan" ? (() => {
-                        const p = getTeachwiseProfile();
-                        const details = [
-                            p.teacherName && "Teacher: " + p.teacherName,
-                            p.designation && "Designation: " + p.designation,
-                            p.schoolName && "School: " + p.schoolName,
-                            p.gradeLevel && "Default grade level: " + p.gradeLevel,
-                            p.section && "Section: " + p.section,
-                            p.schoolYear && "School year: " + p.schoolYear,
-                            p.subjects && "Teacher subject assignments: " + p.subjects
-                        ].filter(Boolean);
-                        return details.length ? ["Use these teacher/school details to fill the corresponding lesson-plan information fields where appropriate. Do not invent missing details: " + details.join("; ")] : [];
-                    })() : [])
-                ].filter(Boolean).join("\\n")
+                additionalInstructions: document.getElementById("assistantInstructions").value + getTeachwiseLessonPlanContext()
             })
         });
         const result = await response.json();
