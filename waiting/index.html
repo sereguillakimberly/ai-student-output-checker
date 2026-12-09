@@ -10,8 +10,12 @@
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 5%,#173b68 0%,#0b2040 38%,#061226 78%);color:#f7fbff}
 main{width:min(100%,560px);text-align:center;padding:42px 34px 34px;border:1px solid #ffffff20;border-radius:28px;background:#0b1d36d9;box-shadow:0 28px 90px #0008;backdrop-filter:blur(14px)}
-.mark{width:76px;height:76px;margin:0 auto 22px;display:grid;place-items:center;border-radius:22px;background:linear-gradient(145deg,#4c9cff,#2463d8);box-shadow:0 12px 34px #2875e866}
-.mark svg{width:43px;height:43px}h1{font-size:clamp(23px,5vw,32px);letter-spacing:.04em;line-height:1.18;margin:0;font-weight:800}
+.brand-emblem{position:relative;width:104px;height:104px;margin:0 auto 24px;display:grid;place-items:center;border-radius:30px;background:linear-gradient(145deg,#397fe2,#183d86);box-shadow:0 18px 46px #2875e866,inset 0 1px 0 #ffffff55;isolation:isolate}
+.brand-emblem svg{position:relative;z-index:1;width:58px;height:58px;filter:drop-shadow(0 3px 8px #06122688)}
+.emblem-ring{position:absolute;inset:-9px;border:1px solid #8acaff55;border-radius:36px;animation:emblemPulse 2.8s ease-out infinite}
+@keyframes emblemPulse{0%{transform:scale(.88);opacity:.1}45%{opacity:.75}100%{transform:scale(1.14);opacity:0}}
+main{animation:riseIn .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}h1{font-size:clamp(23px,5vw,32px);letter-spacing:.04em;line-height:1.18;margin:0;font-weight:800}
 .tag{margin:12px 0 30px;color:#a9c9f4;font-size:15px;letter-spacing:.04em}
 .status{font-size:16px;font-weight:650;margin:0 0 8px}.sub{font-size:14px;color:#b9c7d9;margin:0 0 24px;line-height:1.6}
 .track{height:8px;border-radius:99px;background:#ffffff18;overflow:hidden;margin:0 auto 12px;max-width:390px}
@@ -28,14 +32,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #8bdcff;outline-offset:3p
 </head>
 <body>
 <main>
- <div class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M4 17.5 24 7l20 10.5L24 28 4 17.5Z" stroke="white" stroke-width="2.8" stroke-linejoin="round"/><path d="M12 22v10c7 6 17 6 24 0V22M44 18v13" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="34" r="2.5" fill="white"/></svg></div>
+ <div class="brand-emblem" aria-hidden="true"><div class="emblem-ring"></div><svg viewBox="0 0 64 64" fill="none"><path d="M8 22 32 9l24 13-24 13L8 22Z" stroke="white" stroke-width="3" stroke-linejoin="round"/><path d="M16 27v13c9 8 23 8 32 0V27M56 22v17" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="m24 43 5 5 12-13" stroke="#9BE7FF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <h1>TEACHWISE</h1>
  <p class="tag">Education & Assessment Suite — Assess Learning. Create Resources. Improve Teaching.</p>
- <p class="status" id="status">Preparing your assessment workspace...</p>
- <p class="sub" id="detail">The application is waking up. This usually takes up to a minute after a period of inactivity.</p>
+ <p class="status" id="status">Getting TEACHWISE ready for you...</p>
+ <p class="sub" id="detail">Your teaching and assessment workspace is starting. This may take a short while after inactivity.</p>
  <div class="track" role="progressbar" aria-label="Application startup in progress"><div class="fill"></div></div>
  <div class="elapsed" id="elapsed">Connecting securely to your workspace</div>
- <div class="tip"><strong>While you wait</strong><br>Get ready to scan student outputs, evaluate their work, and generate helpful feedback and assessment reports.</div>
+ <div class="tip"><strong>Your classroom workspace is almost ready</strong><br>Prepare lessons, build examinations, assess student outputs, and organize your teaching resources — all in one place.</div>
  <div class="actions"><a class="primary" href="https://ai-student-output-checker.onrender.com/" id="open">Open application</a><button class="secondary" id="retry" type="button">Check again</button></div>
 </main>
 <script>
@@ -45,8 +49,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #8bdcff;outline-offset:3p
  const started=Date.now(); let busy=false,attempt=0;
  async function check(){
    if(busy)return;busy=true;attempt++;
-   status.textContent="Waking up your workspace...";
-   detail.textContent="Please keep this page open. We will take you to the application as soon as it responds.";
+   status.textContent="Getting TEACHWISE ready for you...";
+   detail.textContent="We are connecting to your secure teaching workspace. Please keep this page open.";
    elapsed.textContent="Connection attempt "+attempt+" · "+Math.floor((Date.now()-started)/1000)+" seconds elapsed";
    try{
      await fetch(app,{mode:"no-cors",cache:"no-store",redirect:"follow"});
