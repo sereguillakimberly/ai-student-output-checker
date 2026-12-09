@@ -627,10 +627,38 @@ main {
     <button data-page="reportsPage">📈 Custom Reports</button>
     <button data-page="learningAnalyticsPage">📊 Learning Analytics</button>
     <button data-page="teacherAssistantPage">✨ AI Teacher Assistant</button>
+    <button data-page="teacherProfilePage">👤 Teacher Profile</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
 </nav>
 
 <main>
+
+<!-- TEACHER PROFILE -->
+<section id="teacherProfilePage" class="page">
+    <h2>Teacher Profile & School Information</h2>
+    <p class="muted">Save your details once. TEACHWISE uses them to prefill assessment forms, reports, and lesson-plan requests on this browser.</p>
+    <div class="card">
+        <div class="grid-two">
+            <div><label for="profileTeacherName">Teacher name</label><input id="profileTeacherName" maxlength="120" placeholder="Full name"></div>
+            <div><label for="profileDesignation">Designation</label><input id="profileDesignation" maxlength="100" placeholder="e.g. Teacher III"></div>
+            <div><label for="profileSchoolName">School name</label><input id="profileSchoolName" maxlength="160" placeholder="School name"></div>
+            <div><label for="profileSchoolYear">School year</label><input id="profileSchoolYear" maxlength="30" placeholder="e.g. 2026–2027"></div>
+            <div><label for="profileGrade">Default grade level</label><select id="profileGrade"><option value="">Not set</option><option>Kindergarten</option><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select></div>
+            <div><label for="profileSection">Default section</label><input id="profileSection" maxlength="80" placeholder="e.g. Mabini"></div>
+        </div>
+        <label for="profileSubjects">Subject assignments</label>
+        <textarea id="profileSubjects" rows="2" maxlength="500" placeholder="e.g. English, Science, Mathematics"></textarea>
+        <label for="profileLogo">School logo (optional image)</label>
+        <input id="profileLogo" type="file" accept="image/png,image/jpeg,image/webp">
+        <img id="profileLogoPreview" alt="School logo preview" style="display:none;max-width:150px;max-height:110px;object-fit:contain;margin-top:10px;border:1px solid #ddd;border-radius:8px;padding:6px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+            <button type="button" class="action" id="saveTeacherProfile">SAVE PROFILE</button>
+            <button type="button" class="action secondary" id="clearTeacherProfileLogo">REMOVE LOGO</button>
+        </div>
+        <p id="teacherProfileStatus" role="status" aria-live="polite"></p>
+        <p class="muted">Profile details and logo are stored locally in this browser on this device. They are not uploaded to Supabase or synchronized across devices.</p>
+    </div>
+</section>
 
 <!-- DASHBOARD -->
 
@@ -1128,11 +1156,103 @@ document.querySelectorAll("[data-page]").forEach(button => {
         if (button.dataset.page === "rubricPage") {
             loadRubricEditor();
         }
-        if (button.dataset.page === "reportsPage") renderCustomReport();
+        if (button.dataset.page === "reportsPage") { applyTeachwiseProfile(); renderCustomReport(); }
         if (button.dataset.page === "learningAnalyticsPage") renderLearningAnalytics();
         if (button.dataset.page === "rosterPage") renderRoster();
+        if (button.dataset.page === "teacherProfilePage") loadTeachwiseProfileForm();
     });
 });
+
+// TEACHER PROFILE — device-local, scoped to the signed-in teacher.
+function teachwiseUserScope() {
+    try {
+        const auth = JSON.parse(localStorage.getItem("sb-bgpovklsrzrkseeriyda-auth-token") || "{}");
+        return auth.user && auth.user.id ? String(auth.user.id) : "local";
+    } catch { return "local"; }
+}
+function teachwiseProfileKey() { return "teachwiseProfile:" + teachwiseUserScope(); }
+function getTeachwiseProfile() {
+    try {
+        const value = JSON.parse(localStorage.getItem(teachwiseProfileKey()) || "{}");
+        return value && typeof value === "object" ? value : {};
+    } catch { return {}; }
+}
+let teachwiseLogoData = "";
+function applyTeachwiseProfile() {
+    const profile = getTeachwiseProfile();
+    const schoolField = document.querySelector('#assessmentForm input[name="school"]');
+    const teacherField = document.querySelector('#assessmentForm input[name="teacher"]');
+    if (schoolField && !schoolField.value) schoolField.value = profile.schoolName || "";
+    if (teacherField && !teacherField.value) teacherField.value = profile.teacherName || "";
+    const reportSchool = document.getElementById("reportSchool");
+    const reportTeacher = document.getElementById("reportTeacher");
+    if (reportSchool && !reportSchool.value) reportSchool.value = profile.schoolName || "";
+    if (reportTeacher && !reportTeacher.value) reportTeacher.value = profile.teacherName || "";
+    const assistantGrade = document.getElementById("assistantGrade");
+    if (assistantGrade && !assistantGrade.value && profile.gradeLevel) assistantGrade.value = profile.gradeLevel;
+    const assistantSubject = document.getElementById("assistantSubject");
+    if (assistantSubject && !assistantSubject.value && profile.subjects) assistantSubject.value = String(profile.subjects).split(/[,;\n]/)[0].trim();
+}
+function loadTeachwiseProfileForm() {
+    const p = getTeachwiseProfile();
+    document.getElementById("profileTeacherName").value = p.teacherName || "";
+    document.getElementById("profileDesignation").value = p.designation || "";
+    document.getElementById("profileSchoolName").value = p.schoolName || "";
+    document.getElementById("profileSchoolYear").value = p.schoolYear || "";
+    document.getElementById("profileGrade").value = p.gradeLevel || "";
+    document.getElementById("profileSection").value = p.section || "";
+    document.getElementById("profileSubjects").value = p.subjects || "";
+    teachwiseLogoData = p.logoData || "";
+    const preview = document.getElementById("profileLogoPreview");
+    preview.src = teachwiseLogoData;
+    preview.style.display = teachwiseLogoData ? "block" : "none";
+}
+document.getElementById("profileLogo").addEventListener("change", event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 1024 * 1024) {
+        event.target.value = "";
+        document.getElementById("teacherProfileStatus").textContent = "Choose a PNG, JPG, or WebP logo smaller than 1 MB.";
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+        teachwiseLogoData = String(reader.result || "");
+        const preview = document.getElementById("profileLogoPreview");
+        preview.src = teachwiseLogoData;
+        preview.style.display = "block";
+        document.getElementById("teacherProfileStatus").textContent = "Logo selected. Save your profile to keep it on this device.";
+    };
+    reader.onerror = () => { document.getElementById("teacherProfileStatus").textContent = "Could not read that logo file."; };
+    reader.readAsDataURL(file);
+});
+document.getElementById("clearTeacherProfileLogo").addEventListener("click", () => {
+    teachwiseLogoData = "";
+    document.getElementById("profileLogo").value = "";
+    document.getElementById("profileLogoPreview").removeAttribute("src");
+    document.getElementById("profileLogoPreview").style.display = "none";
+});
+document.getElementById("saveTeacherProfile").addEventListener("click", () => {
+    const profile = {
+        teacherName: document.getElementById("profileTeacherName").value.trim(),
+        designation: document.getElementById("profileDesignation").value.trim(),
+        schoolName: document.getElementById("profileSchoolName").value.trim(),
+        schoolYear: document.getElementById("profileSchoolYear").value.trim(),
+        gradeLevel: document.getElementById("profileGrade").value,
+        section: document.getElementById("profileSection").value.trim(),
+        subjects: document.getElementById("profileSubjects").value.trim(),
+        logoData: teachwiseLogoData
+    };
+    try {
+        localStorage.setItem(teachwiseProfileKey(), JSON.stringify(profile));
+        applyTeachwiseProfile();
+        document.getElementById("teacherProfileStatus").textContent = "Teacher profile saved. Assessment forms, reports, and new lesson-plan requests will use these details.";
+    } catch {
+        document.getElementById("teacherProfileStatus").textContent = "Could not save the profile. The logo may be too large or browser storage may be full.";
+    }
+});
+loadTeachwiseProfileForm();
+applyTeachwiseProfile();
 
 // LEARNING ANALYTICS — read-only summary of saved assessment records.
 function renderLearningAnalytics() {
@@ -1287,7 +1407,22 @@ teacherAssistantButton.addEventListener("click", async () => {
                 competency: document.getElementById("assistantCompetency").value,
                 contentStandard: document.getElementById("assistantContentStandard").value,
                 performanceStandard: document.getElementById("assistantPerformanceStandard").value,
-                additionalInstructions: document.getElementById("assistantInstructions").value
+                additionalInstructions: [
+                    document.getElementById("assistantInstructions").value,
+                    ...(document.getElementById("assistantResource").value === "lesson plan" ? (() => {
+                        const p = getTeachwiseProfile();
+                        const details = [
+                            p.teacherName && "Teacher: " + p.teacherName,
+                            p.designation && "Designation: " + p.designation,
+                            p.schoolName && "School: " + p.schoolName,
+                            p.gradeLevel && "Default grade level: " + p.gradeLevel,
+                            p.section && "Section: " + p.section,
+                            p.schoolYear && "School year: " + p.schoolYear,
+                            p.subjects && "Teacher subject assignments: " + p.subjects
+                        ].filter(Boolean);
+                        return details.length ? ["Use these teacher/school details to fill the corresponding lesson-plan information fields where appropriate. Do not invent missing details: " + details.join("; ")] : [];
+                    })() : [])
+                ].filter(Boolean).join("\\n")
             })
         });
         const result = await response.json();
