@@ -1707,31 +1707,7 @@ document.getElementById("printTeacherResource").addEventListener("click", () => 
     const win = window.open("", "_blank");
     if (!win) { document.getElementById("teacherAssistantStatus").textContent = "Please allow pop-ups to print this resource."; return; }
     const safe = latestTeacherResource.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-    win.document.write("<!doctype html><html><head><title>Teaching Resource</title><meta charset='utf-8'><style>body{font:15px Arial,sans-serif;max-width:850px;margin:35px auto;padding:0 20px;line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><h2>AI Teacher Assistant – Teaching Resource</h2><pre>"+safe+"</pre><script>
-(function(){
-  const loader=document.getElementById("teachwiseStartupLoader");
-  const message=document.getElementById("teachwiseStartupMessage");
-  if(!loader)return;
-  const messages=["Initializing your teaching workspace...","Preparing assessment tools...","Loading your teacher dashboard...","Almost ready!"];
-  let index=0;
-  const startedAt=Date.now();
-  const cycle=window.setInterval(function(){
-    index=(index+1)%messages.length;
-    if(message)message.textContent=messages[index];
-  },950);
-  function finish(){
-    const remaining=Math.max(350,1250-(Date.now()-startedAt));
-    window.setTimeout(function(){
-      window.clearInterval(cycle);
-      loader.classList.add("is-hidden");
-      window.setTimeout(function(){if(loader.parentNode)loader.parentNode.removeChild(loader);},500);
-    },remaining);
-  }
-  if(document.readyState==="complete")finish();
-  else window.addEventListener("load",finish,{once:true});
-})();
-</script>
-</body></html>");
+    win.document.write("<!doctype html><html><head><title>Teaching Resource</title><meta charset='utf-8'><style>body{font:15px Arial,sans-serif;max-width:850px;margin:35px auto;padding:0 20px;line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><h2>AI Teacher Assistant – Teaching Resource</h2><pre>"+safe+"</pre></body></html>");
     win.document.close(); win.focus(); win.print();
 });
 
@@ -3046,5 +3022,29 @@ qbResetForm(); qbRender();
 
 </script>
 
+<script>
+(function(){
+  const loader=document.getElementById("teachwiseStartupLoader");
+  const message=document.getElementById("teachwiseStartupMessage");
+  if(!loader)return;
+  const messages=["Initializing your teaching workspace...","Preparing assessment tools...","Loading your teacher dashboard...","Almost ready!"];
+  let index=0;
+  const startedAt=Date.now();
+  const cycle=window.setInterval(function(){
+    index=(index+1)%messages.length;
+    if(message)message.textContent=messages[index];
+  },950);
+  function finish(){
+    const remaining=Math.max(350,1250-(Date.now()-startedAt));
+    window.setTimeout(function(){
+      window.clearInterval(cycle);
+      loader.classList.add("is-hidden");
+      window.setTimeout(function(){if(loader.parentNode)loader.parentNode.removeChild(loader);},500);
+    },remaining);
+  }
+  if(document.readyState==="complete")finish();
+  else window.addEventListener("load",finish,{once:true});
+})();
+</script>
 </body>
 </html>
