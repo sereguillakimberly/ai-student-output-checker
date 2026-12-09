@@ -307,6 +307,88 @@ Return the complete resource in clean, readable Markdown.`;
     }
 });
 
+// QUESTION PAPER GENERATOR — independent of answer-sheet scanning and credit consumption.
+app.post("/question-paper", requireTeacherAccess, async (req, res) => {
+    try {
+        const {
+            gradeLevel, subject, topic, questionTypes, questionCount,
+            totalPoints, difficulty, language, curriculumFramework,
+            competency, additionalInstructions, includeTOS
+        } = req.body || {};
+        const allowedGrades = ["Kindergarten", "Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"];
+        const allowedTypes = ["Multiple choice", "True or false", "Identification", "Matching type", "Enumeration", "Short answer", "Essay"];
+        const allowedDifficulties = ["Easy", "Moderate", "Challenging", "Mixed"];
+        const allowedLanguages = ["English", "Filipino", "Cebuano", "Hiligaynon", "Ilocano"];
+        const count = Number(questionCount);
+        const points = Number(totalPoints);
+        if (!allowedGrades.includes(gradeLevel) ||
+            typeof subject !== "string" || !subject.trim() || subject.length > 120 ||
+            typeof topic !== "string" || !topic.trim() || topic.length > 700 ||
+            !Array.isArray(questionTypes) || !questionTypes.length || questionTypes.length > allowedTypes.length ||
+            questionTypes.some(type => !allowedTypes.includes(type)) ||
+            !Number.isInteger(count) || count < 5 || count > 60 ||
+            !Number.isFinite(points) || points < 5 || points > 200 ||
+            !allowedDifficulties.includes(difficulty) ||
+            !allowedLanguages.includes(language || "English")) {
+            return res.status(400).json({ error: "Please check the grade, subject, topic, question types, question count (5–60), points (5–200), difficulty, and language." });
+        }
+        const safeFramework = typeof curriculumFramework === "string" ? curriculumFramework.trim().slice(0, 120) : "Not specified";
+        const safeCompetency = typeof competency === "string" ? competency.trim().slice(0, 1200) : "";
+        const safeInstructions = typeof additionalInstructions === "string" ? additionalInstructions.trim().slice(0, 1500) : "";
+        const typesText = questionTypes.join(", ");
+        const prompt = `You are an experienced assessment specialist supporting Philippine teachers. Create a complete, ready-to-edit examination paper and its teacher-only supporting materials.
+
+GRADE LEVEL: ${gradeLevel}
+SUBJECT: ${subject}
+TOPIC / COVERAGE: ${topic}
+QUESTION TYPES TO USE: ${typesText}
+TOTAL NUMBER OF NUMBERED QUESTIONS: ${count}
+TARGET TOTAL POINTS: ${points}
+DIFFICULTY: ${difficulty}
+OUTPUT LANGUAGE: ${language || "English"}
+CURRICULUM FRAMEWORK SELECTED: ${safeFramework}
+TEACHER-PROVIDED LEARNING COMPETENCY: ${safeCompetency || "Not supplied"}
+INCLUDE TABLE OF SPECIFICATIONS: ${includeTOS === false ? "No" : "Yes"}
+ADDITIONAL INSTRUCTIONS: ${safeInstructions || "None"}
+
+REQUIREMENTS:
+1. Return these sections in this exact order: EXAMINATION PAPER; TABLE OF SPECIFICATIONS (if requested); ANSWER KEY AND SCORING GUIDE; TEACHER REVIEW.
+2. Examination paper must have editable blanks for school name, teacher, learner name, grade/section, date, and score. Add clear student directions and numbered questions.
+3. Use only the requested question formats. Distribute the requested total number of questions sensibly across the selected formats; the total numbered questions must equal ${count}. Keep numbering continuous.
+4. Make questions age-appropriate, unambiguous, accurate, aligned to the supplied topic and teacher-provided competency, and avoid trick wording. Do not assume a specific official curriculum standard or invent DepEd codes.
+5. Allocate points so the sum is exactly ${points}. State the points for every item or clearly for each item group, and show the total.
+6. If a Table of Specifications is requested, include a table with content/topic area, learning objective or skill, cognitive level (remember, understand, apply, analyze, evaluate/create as appropriate), number of items, item numbers, and points. Totals must reconcile exactly with the examination.
+7. Provide a separate answer key for objective items. For essay/short-answer/open-ended items, give sample acceptable answers or a concise scoring rubric and note reasonable equivalent responses. Never make the key visible in the student paper section.
+8. For matching type, provide distinct lists and a clear response format. For multiple choice, use plausible distractors and one best answer. For true/false, avoid ambiguous statements. For enumeration, specify how many responses are required.
+9. If the competency is not supplied, label the alignment as topic-based and provisional. Do not claim official DepEd/MATATAG/MELC compliance.
+10. Ensure all section totals, question counts, item references, and answer keys are internally consistent. Do not include fabricated school or teacher details.
+11. Keep the result clean, printable, and easy to copy into a school document. Use Markdown tables where helpful.
+12. End with a brief teacher review reminder to verify accuracy, curriculum alignment, accommodations, and school assessment policies before administering.
+Return only the complete examination package in ${language || "English"}.`;
+        const response = await ai.models.generateContent({
+            model: MODEL,
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            config: { temperature: 0.35, maxOutputTokens: 7000 }
+        });
+        const output = (response.text || "").trim();
+        if (!output) return res.status(502).json({ error: "The question paper generator returned an empty result. Please try again." });
+        res.json({ output, gradeLevel, subject, topic, questionCount: count, totalPoints: points, language: language || "English", includesTOS: includeTOS !== false });
+    } catch (error) {
+        console.error("Question paper generation error:", {
+            message: error.message,
+            status: error.status || error.statusCode || null,
+            code: error.code || null
+        });
+        const status = error.status || error.statusCode;
+        const message = status === 429
+            ? "The AI request limit has been reached. Please wait a moment and try again."
+            : status === 401 || status === 403
+                ? "The AI service could not authorize this request. Please contact the administrator."
+                : "The Question Paper Generator could not create the examination. Please try again.";
+        res.status(500).json({ error: message });
+    }
+});
+
 const defaultRubrics = {
     slogan: [
         { name: "Topic Relevance", weight: 30 },
