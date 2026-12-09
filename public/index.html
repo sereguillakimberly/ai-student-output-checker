@@ -790,6 +790,22 @@ header { position:relative; padding-right:190px; }
         <p id="teacherProfileStatus" role="status" aria-live="polite"></p>
         <p class="muted">Profile details and logo are stored locally in this browser on this device. They are not uploaded to Supabase or synchronized across devices.</p>
     </div>
+
+    <div class="card" id="changePasswordCard">
+        <h3>🔐 Change Account Password</h3>
+        <p class="muted">Update the password you use to sign in to TEACHWISE. For your security, your current password is required.</p>
+        <form id="changePasswordForm" autocomplete="on">
+            <label for="currentAccountPassword">Current password</label>
+            <input id="currentAccountPassword" type="password" autocomplete="current-password" required>
+            <label for="newAccountPassword">New password</label>
+            <input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+            <label for="confirmAccountPassword">Confirm new password</label>
+            <input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Re-enter your new password">
+            <button type="submit" class="action" id="changePasswordButton">UPDATE PASSWORD</button>
+        </form>
+        <p id="changePasswordStatus" role="status" aria-live="polite"></p>
+        <p class="muted">Use a unique password that you do not use on other websites. Never share your password with anyone.</p>
+    </div>
 </section>
 
 <!-- DASHBOARD -->
@@ -1467,8 +1483,13 @@ header { position:relative; padding-right:190px; }
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
+// Supabase Auth client for secure account password updates.
+const teachwiseAuthClient = window.supabase.createClient(
+    "https://bgpovklsrzrkseeriyda.supabase.co",
+    "sb_publishable_2z0Stm_aB1_o-bE9yuDC2A_eFQ87-YH"
+);
 
- // TEACHWISE theme preference — stored locally; does not touch assessment data.
+// TEACHWISE theme preference — stored locally; does not touch assessment data.
 (function initTeachwiseTheme() {
     const themeKey = "teachwiseThemePreference";
     const root = document.documentElement;
@@ -1499,6 +1520,60 @@ header { position:relative; padding-right:190px; }
         });
     }
 })();
+
+// CHANGE ACCOUNT PASSWORD — verify the current password before updating through Supabase Auth.
+const changePasswordForm = document.getElementById("changePasswordForm");
+if (changePasswordForm) {
+    changePasswordForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const status = document.getElementById("changePasswordStatus");
+        const button = document.getElementById("changePasswordButton");
+        const currentPassword = document.getElementById("currentAccountPassword").value;
+        const newPassword = document.getElementById("newAccountPassword").value;
+        const confirmPassword = document.getElementById("confirmAccountPassword").value;
+        const setStatus = (message, kind="") => {
+            status.textContent = message;
+            status.style.color = kind === "error" ? "#b91c1c" : kind === "success" ? "#15803d" : "";
+        };
+        if (newPassword.length < 8) {
+            setStatus("Your new password must contain at least 8 characters.", "error");
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            setStatus("The new password and confirmation do not match.", "error");
+            return;
+        }
+        if (newPassword === currentPassword) {
+            setStatus("Choose a new password that is different from your current password.", "error");
+            return;
+        }
+        button.disabled = true;
+        button.textContent = "UPDATING...";
+        setStatus("Verifying your current password...");
+        try {
+            const { data: sessionData, error: sessionError } = await teachwiseAuthClient.auth.getSession();
+            const email = sessionData?.session?.user?.email;
+            if (sessionError || !email) {
+                throw new Error("Your login session could not be verified. Please sign out and log in again.");
+            }
+            const { error: verifyError } = await teachwiseAuthClient.auth.signInWithPassword({
+                email,
+                password: currentPassword
+            });
+            if (verifyError) throw new Error("The current password is incorrect. Please try again.");
+            setStatus("Updating your account password...");
+            const { error: updateError } = await teachwiseAuthClient.auth.updateUser({ password: newPassword });
+            if (updateError) throw updateError;
+            changePasswordForm.reset();
+            setStatus("Your password has been changed successfully. Use your new password the next time you sign in.", "success");
+        } catch (error) {
+            setStatus(error.message || "The password could not be changed. Please try again.", "error");
+        } finally {
+            button.disabled = false;
+            button.textContent = "UPDATE PASSWORD";
+        }
+    });
+}
 
 // NAVIGATION
 
