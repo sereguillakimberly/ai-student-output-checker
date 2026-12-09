@@ -20,7 +20,17 @@
 <label>Email address</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com">
 <label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters">
 <button id="loginBtn">Log In</button><button id="signupBtn" class="secondary">Create Account</button>
+<button id="forgotPasswordBtn" class="secondary" type="button">Forgot Password?</button>
 <div id="authMessage" class="status" aria-live="polite">Use your registered email and password.</div>
+</section>
+
+<section id="passwordRecoverySection" class="card">
+<h2>Reset Your TEACHWISE Password</h2>
+<p class="muted">Choose a new password for your account.</p>
+<label>New password</label><input id="recoveryNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+<label>Confirm new password</label><input id="recoveryConfirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Re-enter your new password">
+<button id="saveRecoveredPassword">Save New Password</button>
+<div id="recoveryMessage" class="status" aria-live="polite">Enter and confirm your new password.</div>
 </section>
 
 <section id="teacherSection">
@@ -69,6 +79,37 @@ const show=(id)=>$(id).style.display="block";
 const hide=(id)=>$(id).style.display="none";
 function message(id,text,kind=""){const el=$(id);el.textContent=text;el.className="status "+kind;}
 function money(v){return "₱"+Number(v||100).toLocaleString("en-PH");}
+
+// Password recovery uses Supabase's existing email-based recovery flow.
+$("forgotPasswordBtn").onclick=async()=>{
+ const email=$("email").value.trim();
+ if(!email){message("authMessage","Enter your registered email address first.","error");$("email").focus();return;}
+ message("authMessage","Sending password-reset email...");
+ $("forgotPasswordBtn").disabled=true;
+ try{
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:"https://ai-student-output-checker.onrender.com/"});
+  if(error)throw error;
+  message("authMessage","If an account exists for that email, a password-reset link has been sent. Check your inbox and spam folder.","success");
+ }catch(error){message("authMessage",error.message||"Unable to send the reset email. Please try again.","error");}
+ finally{$("forgotPasswordBtn").disabled=false;}
+};
+$("saveRecoveredPassword").onclick=async()=>{
+ const password=$("recoveryNewPassword").value;
+ const confirmation=$("recoveryConfirmPassword").value;
+ if(password.length<8){message("recoveryMessage","Your new password must contain at least 8 characters.","error");return;}
+ if(password!==confirmation){message("recoveryMessage","The new password and confirmation do not match.","error");return;}
+ $("saveRecoveredPassword").disabled=true;
+ message("recoveryMessage","Updating your password...");
+ try{
+  const {error}=await client.auth.updateUser({password});
+  if(error)throw error;
+  await client.auth.signOut();
+  $("recoveryNewPassword").value="";$("recoveryConfirmPassword").value="";
+  hide("passwordRecoverySection");show("authSection");
+  message("authMessage","Your password has been reset successfully. You can now log in using your new password.","success");
+ }catch(error){message("recoveryMessage",error.message||"Unable to update your password. Please open the latest reset email and try again.","error");}
+ finally{$("saveRecoveredPassword").disabled=false;}
+};
 async function loadSettings(){const {data}=await client.from("app_settings").select("key,value");const s=Object.fromEntries((data||[]).map(x=>[x.key,x.value]));$("gcashName").textContent=s.gcash_account_name||"Not configured yet";$("gcashNumber").textContent=s.gcash_number||"Not configured yet";$("gcashInstructions").textContent=s.gcash_instructions||"";$("priceLabel").textContent=money(s.subscription_price||100);$("settingName").value=s.gcash_account_name||"";$("settingNumber").value=s.gcash_number||"";$("settingInstructions").value=s.gcash_instructions||"";$("settingPrice").value=s.subscription_price||100;}
 async function openApp(){
 let session=currentSession;
@@ -105,7 +146,15 @@ async function loadAdmin(){const {data:requests,error}=await client.from("gcash_
 async function tableRequests(rows,actions){let html="<table><tr><th>Teacher</th><th>Reference</th><th>Amount</th><th>Submitted</th><th>Proof</th><th>Status / Action</th></tr>";for(const r of rows){let proof="—";if(r.proof_path){const {data}=await client.storage.from("gcash-payment-proofs").createSignedUrl(r.proof_path,300);if(data?.signedUrl)proof="<a href='"+data.signedUrl+"' target='_blank' rel='noopener'>View proof</a>";}html+="<tr><td>"+escapeHtml(r.email)+"</td><td>"+escapeHtml(r.gcash_reference)+"</td><td>"+money(r.amount_php)+"</td><td>"+new Date(r.submitted_at).toLocaleString()+"</td><td>"+proof+"</td><td>"+(actions?"<button data-approve='"+r.id+"'>Approve</button><button class='danger' data-reject='"+r.id+"'>Reject</button>":escapeHtml(r.status))+"</td></tr>";}html+="</table>";return html;}
 $("pendingPayments").addEventListener("click",async e=>{const approve=e.target.dataset.approve,reject=e.target.dataset.reject;if(approve){if(!confirm("Approve this GCash payment and activate 3 months of Pro access?"))return;const {data,error}=await client.rpc("approve_gcash_payment",{p_payment_id:approve});if(error){alert(error.message);return;}alert("Payment approved. Teacher access is active immediately.");await loadAdmin();}if(reject){const note=prompt("Reason for rejection (optional):")||"";const {error}=await client.rpc("reject_gcash_payment",{p_payment_id:reject,p_note:note});if(error){alert(error.message);return;}await loadAdmin();}});
 $("saveSettings").onclick=async()=>{const values={gcash_account_name:$("settingName").value.trim(),gcash_number:$("settingNumber").value.trim(),gcash_instructions:$("settingInstructions").value.trim(),subscription_price:$("settingPrice").value};for(const [key,value] of Object.entries(values)){const {error}=await client.from("app_settings").upsert({key,value,updated_at:new Date().toISOString(),updated_by:currentSession.user.id});if(error){message("settingsMessage",error.message,"error");return;}}message("settingsMessage","GCash payment settings saved.","success");await loadSettings();};
-client.auth.onAuthStateChange((_event,session)=>{currentSession=session;render().catch(e=>console.error(e));});
+client.auth.onAuthStateChange((event,session)=>{
+ currentSession=session;
+ if(event==="PASSWORD_RECOVERY"){
+  hide("authSection");hide("teacherSection");hide("adminSection");show("passwordRecoverySection");
+  return;
+ }
+ if(event==="SIGNED_OUT")hide("passwordRecoverySection");
+ render().catch(e=>console.error(e));
+});
 (async()=>{const {data}=await client.auth.getSession();currentSession=data.session;await render();})();
 </script>
 </body></html>
