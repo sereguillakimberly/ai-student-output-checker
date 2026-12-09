@@ -724,6 +724,126 @@ header { position:relative; padding-right:190px; }
     html[data-theme="dark"] .card { background:#fff !important; color:#111 !important; }
 }
 
+
+/* TEACHWISE mobile usability refinements */
+@media (max-width: 750px) {
+    /* Keep long labels and generated content inside the phone viewport. */
+    .page, .page > *, .card, .card > *, .dashboard-welcome > *,
+    .getting-started, .getting-started-grid, .quick-access-grid {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page h2 {
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    /* Form controls and action buttons remain easy to tap without clipping. */
+    label {
+        line-height: 1.4;
+    }
+
+    input, select, textarea {
+        width: 100%;
+        min-height: 46px;
+    }
+
+    button.action, button.secondary {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .card button.action,
+    .card button.secondary {
+        min-height: 46px;
+    }
+
+    /* Preserve table columns while making the scroll area obvious and usable. */
+    .table-wrap {
+        max-width: calc(100vw - 28px);
+        border-radius: 7px;
+        scrollbar-width: thin;
+    }
+
+    .table-wrap table {
+        min-width: 560px;
+    }
+
+    /* Prevent wide generated text and media from expanding the page. */
+    pre, code, img, video, canvas, iframe {
+        max-width: 100%;
+    }
+
+    pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .feedback-box, .criterion, .score-box {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 520px) {
+    header {
+        overflow-wrap: anywhere;
+    }
+
+    .dashboard-welcome {
+        gap: 12px;
+    }
+
+    .quick-access-grid,
+    .getting-started-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .camera-controls,
+    .voice-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .camera-controls button,
+    .voice-controls button {
+        min-width: 0;
+    }
+
+    .rubric-row {
+        grid-template-columns: minmax(0, 1fr) 66px 34px;
+    }
+
+    .score-box {
+        padding: 16px 10px;
+    }
+}
+
+@media (max-width: 360px) {
+    main {
+        padding: 8px;
+    }
+
+    .card {
+        padding: 10px;
+    }
+
+    .sidebar {
+        gap: 4px;
+        padding: 6px;
+    }
+
+    .sidebar button {
+        padding: 9px;
+        font-size: 11px;
+    }
+
+    .rubric-row {
+        grid-template-columns: minmax(0, 1fr) 58px 32px;
+        gap: 4px;
+    }
+}
+
 </style>
 </head>
 
