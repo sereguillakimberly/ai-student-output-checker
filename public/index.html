@@ -595,10 +595,38 @@ main {
 
     button { display: none !important; }
 }
+
+/* TEACHWISE branded startup loader */
+#teachwiseStartupLoader{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#581c87 0%,#7e22ce 48%,#db2777 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease;font-family:Arial,sans-serif}
+#teachwiseStartupLoader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+#teachwiseStartupLoader .startup-panel{width:min(100%,390px);text-align:center}
+#teachwiseStartupLoader .startup-mark{width:68px;height:68px;margin:0 auto 18px;border:1px solid rgba(255,255,255,.35);border-radius:21px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:30px;font-weight:800;letter-spacing:-2px;box-shadow:0 12px 34px rgba(35,0,55,.2)}
+#teachwiseStartupLoader .startup-brand{font-size:25px;font-weight:800;letter-spacing:2px;margin:0}
+#teachwiseStartupLoader .startup-subtitle{margin:7px 0 30px;color:rgba(255,255,255,.78);font-size:12px;letter-spacing:1.2px;text-transform:uppercase}
+#teachwiseStartupLoader .startup-spinner{width:34px;height:34px;margin:0 auto 18px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:teachwiseSpin .8s linear infinite}
+#teachwiseStartupLoader .startup-message{min-height:24px;margin:0;font-size:14px;font-weight:600;letter-spacing:.2px}
+#teachwiseStartupLoader .startup-track{height:5px;overflow:hidden;margin:20px auto 0;max-width:250px;border-radius:99px;background:rgba(255,255,255,.22)}
+#teachwiseStartupLoader .startup-progress{width:38%;height:100%;border-radius:99px;background:#fff;animation:teachwiseProgress 1.5s ease-in-out infinite}
+#teachwiseStartupLoader .startup-footnote{margin:22px 0 0;color:rgba(255,255,255,.65);font-size:11px;letter-spacing:.6px}
+@keyframes teachwiseSpin{to{transform:rotate(360deg)}}
+@keyframes teachwiseProgress{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+@media(prefers-reduced-motion:reduce){#teachwiseStartupLoader .startup-spinner,#teachwiseStartupLoader .startup-progress{animation:none}#teachwiseStartupLoader{transition:none}}
+
 </style>
 </head>
 
 <body>
+<div id="teachwiseStartupLoader" role="status" aria-live="polite" aria-label="Your teaching workspace is getting ready">
+  <div class="startup-panel">
+   <div class="startup-mark" aria-hidden="true">T</div>
+   <p class="startup-brand">TEACHWISE</p>
+   <p class="startup-subtitle">Education &amp; Assessment Suite</p>
+   <div class="startup-spinner" aria-hidden="true"></div>
+   <p class="startup-message" id="teachwiseStartupMessage">Initializing your teaching workspace...</p>
+   <div class="startup-track" aria-hidden="true"><div class="startup-progress"></div></div>
+   <p class="startup-footnote">ASSESS LEARNING · CREATE RESOURCES · IMPROVE TEACHING</p>
+  </div>
+ </div>
 
 <header>
     <h1>TEACHWISE</h1>
@@ -2994,5 +3022,29 @@ qbResetForm(); qbRender();
 
 </script>
 
+<script>
+(function(){
+  const loader=document.getElementById("teachwiseStartupLoader");
+  const message=document.getElementById("teachwiseStartupMessage");
+  if(!loader)return;
+  const messages=["Initializing your teaching workspace...","Preparing assessment tools...","Loading your teacher dashboard...","Almost ready!"];
+  let index=0;
+  const startedAt=Date.now();
+  const cycle=window.setInterval(function(){
+    index=(index+1)%messages.length;
+    if(message)message.textContent=messages[index];
+  },950);
+  function finish(){
+    const remaining=Math.max(350,1250-(Date.now()-startedAt));
+    window.setTimeout(function(){
+      window.clearInterval(cycle);
+      loader.classList.add("is-hidden");
+      window.setTimeout(function(){if(loader.parentNode)loader.parentNode.removeChild(loader);},500);
+    },remaining);
+  }
+  if(document.readyState==="complete")finish();
+  else window.addEventListener("load",finish,{once:true});
+})();
+</script>
 </body>
 </html>
