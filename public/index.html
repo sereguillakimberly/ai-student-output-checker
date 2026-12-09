@@ -131,6 +131,22 @@ h2 { color: var(--navy); }
 @media(max-width:750px) { .dashboard-welcome { align-items:flex-start; flex-direction:column; padding:21px; } .welcome-profile-button { width:100%; } .quick-access-grid { gap:9px; } .quick-access-card { min-height:170px; padding:13px; } }
 @media(max-width:420px) { .quick-access-grid { grid-template-columns:1fr; } .quick-access-card { min-height:145px; } }
 
+/* Dashboard getting-started guide */
+.getting-started { margin:0 0 24px; border:1px solid var(--border); border-radius:14px; background:#fff; overflow:hidden; }
+.getting-started summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 20px; cursor:pointer; color:#581c87; font-weight:700; list-style:none; }
+.getting-started summary::-webkit-details-marker { display:none; }
+.getting-started summary::after { content:"＋"; font-size:20px; color:#9d174d; }
+.getting-started[open] summary::after { content:"−"; }
+.getting-started-intro { padding:0 20px 12px; margin:0; color:var(--muted); font-size:13px; }
+.getting-started-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:0 20px 20px; }
+.getting-started-step { border:1px solid #f1c8df; border-radius:10px; padding:14px; background:#fffafd; min-width:0; }
+.getting-started-step .step-number { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#f3e8ff; color:#6b21a8; font-weight:700; margin-bottom:9px; }
+.getting-started-step h3 { margin:0 0 6px; color:#581c87; font-size:15px; }
+.getting-started-step p { margin:0 0 12px; color:var(--muted); font-size:12px; line-height:1.5; }
+.getting-started-step button { margin:0; padding:9px 12px; font-size:12px; }
+@media(max-width:850px) { .getting-started-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { .getting-started-grid { grid-template-columns:1fr; padding:0 14px 14px; } .getting-started summary { padding:15px; } .getting-started-intro { padding:0 15px 12px; } }
+
 label {
     display: block;
     margin-top: 15px;
@@ -702,6 +718,43 @@ main {
         </div>
         <button type="button" class="welcome-profile-button" data-page="teacherProfilePage">EDIT TEACHER PROFILE</button>
     </section>
+
+    <details class="getting-started" open aria-label="Getting started guide">
+        <summary><span>🚀 Getting started with TEACHWISE</span></summary>
+        <p class="getting-started-intro">New to TEACHWISE? Follow these simple steps to set up your workspace and start using your teaching tools.</p>
+        <div class="getting-started-grid">
+            <article class="getting-started-step">
+                <span class="step-number">1</span><h3>Set up your teacher profile</h3>
+                <p>Add your name, school, grade level, and subject details so TEACHWISE can personalize your workspace and prefill supported forms.</p>
+                <button type="button" class="action secondary" data-page="teacherProfilePage">Set up profile</button>
+            </article>
+            <article class="getting-started-step">
+                <span class="step-number">2</span><h3>Check student outputs</h3>
+                <p>Create an assessment, enter the activity details and rubric, then evaluate student work and review the feedback.</p>
+                <button type="button" class="action secondary" data-page="assessmentPage">Start assessment</button>
+            </article>
+            <article class="getting-started-step">
+                <span class="step-number">3</span><h3>Create teaching resources</h3>
+                <p>Use the AI Teacher Assistant to prepare lesson plans and other classroom materials aligned with learning competencies.</p>
+                <button type="button" class="action secondary" data-page="teacherAssistantPage">Open AI assistant</button>
+            </article>
+            <article class="getting-started-step">
+                <span class="step-number">4</span><h3>Prepare examinations</h3>
+                <p>Generate question papers or organize saved questions to build classroom examinations and versions.</p>
+                <button type="button" class="action secondary" data-page="questionPaperPage">Create questions</button>
+            </article>
+            <article class="getting-started-step">
+                <span class="step-number">5</span><h3>Review past assessments</h3>
+                <p>Return to your saved assessment records to check previous student results and feedback.</p>
+                <button type="button" class="action secondary" data-page="historyPage">View history</button>
+            </article>
+            <article class="getting-started-step">
+                <span class="step-number">6</span><h3>Export reports</h3>
+                <p>Prepare assessment summaries and use the available report tools to print or save your records.</p>
+                <button type="button" class="action secondary" data-page="reportsPage">Open reports</button>
+            </article>
+        </div>
+    </details>
 
     <h2 class="dashboard-section-title">At a glance</h2>
     <p class="muted">A quick overview of your student assessments.</p>
