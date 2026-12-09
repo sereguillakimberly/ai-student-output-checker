@@ -1024,10 +1024,15 @@ main {
     <div class="card" id="teacherAssistantResultCard" style="display:none">
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
             <h3 style="margin:0">Your Teaching Resource</h3>
-            <div><button type="button" class="action secondary" id="copyTeacherResource">COPY</button><button type="button" class="action secondary" id="printTeacherResource">PRINT</button></div>
+            <div><button type="button" class="action secondary" id="copyTeacherResource">COPY</button><button type="button" class="action secondary" id="printTeacherResource">PRINT</button><button type="button" class="action secondary" id="saveTeacherResource">SAVE RESOURCE</button></div>
         </div>
         <pre id="teacherAssistantOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;margin-top:16px"></pre>
         <p class="muted">Review the generated material for accuracy, curriculum fit, learner needs, and school requirements before classroom use.</p>
+    </div>
+    <div class="card" id="savedTeacherResourcesCard">
+        <h3>My Saved Teaching Resources</h3>
+        <p class="muted">Resources are saved in this browser on this device. They are not synced to other devices.</p>
+        <div id="savedTeacherResourcesList" aria-live="polite"></div>
     </div>
 </section>
 
@@ -1194,6 +1199,63 @@ document.getElementById("refreshLearningAnalytics").addEventListener("click", re
 // AI TEACHER ASSISTANT
 const teacherAssistantButton = document.getElementById("generateTeacherResource");
 let latestTeacherResource = "";
+let latestTeacherResourceMeta = null;
+
+function getSavedTeacherResources() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("teacherAssistantResources") || "[]");
+        return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+}
+function renderSavedTeacherResources() {
+    const list = document.getElementById("savedTeacherResourcesList");
+    const saved = getSavedTeacherResources();
+    list.replaceChildren();
+    if (!saved.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No saved resources yet. Generate a resource and select SAVE RESOURCE.";
+        list.appendChild(empty);
+        return;
+    }
+    saved.forEach(resource => {
+        const item = document.createElement("div");
+        item.style.cssText = "border:1px solid #dbe2ea;border-radius:10px;padding:12px;margin:10px 0;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap";
+        const info = document.createElement("div");
+        const heading = document.createElement("strong");
+        heading.textContent = resource.topic || resource.resourceType || "Teaching resource";
+        const detail = document.createElement("p");
+        detail.className = "muted";
+        detail.style.margin = "4px 0 0";
+        detail.textContent = [resource.resourceType, resource.subject, resource.gradeLevel, resource.savedAt ? new Date(resource.savedAt).toLocaleString() : ""].filter(Boolean).join(" • ");
+        info.append(heading, detail);
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+        const open = document.createElement("button");
+        open.type = "button"; open.className = "action secondary"; open.textContent = "OPEN";
+        open.addEventListener("click", () => {
+            latestTeacherResource = resource.output || "";
+            latestTeacherResourceMeta = resource;
+            document.getElementById("teacherAssistantOutput").textContent = latestTeacherResource;
+            document.getElementById("teacherAssistantResultCard").style.display = "block";
+            document.getElementById("teacherAssistantStatus").textContent = "Saved resource opened.";
+            document.getElementById("teacherAssistantResultCard").scrollIntoView({behavior:"smooth",block:"start"});
+        });
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.className = "action secondary"; remove.textContent = "DELETE";
+        remove.addEventListener("click", () => {
+            const remaining = getSavedTeacherResources().filter(entry => entry.id !== resource.id);
+            localStorage.setItem("teacherAssistantResources", JSON.stringify(remaining));
+            renderSavedTeacherResources();
+            document.getElementById("teacherAssistantStatus").textContent = "Saved resource deleted.";
+        });
+        actions.append(open, remove);
+        item.append(info, actions);
+        list.appendChild(item);
+    });
+}
+renderSavedTeacherResources();
+
 teacherAssistantButton.addEventListener("click", async () => {
     const gradeLevel = document.getElementById("assistantGrade").value;
     const subject = document.getElementById("assistantSubject").value.trim();
@@ -1229,6 +1291,11 @@ teacherAssistantButton.addEventListener("click", async () => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "The resource could not be generated.");
         latestTeacherResource = result.output || "";
+        latestTeacherResourceMeta = {
+            topic, subject, gradeLevel,
+            resourceType: document.getElementById("assistantResource").value,
+            savedAt: new Date().toISOString()
+        };
         document.getElementById("teacherAssistantOutput").textContent = latestTeacherResource;
         document.getElementById("teacherAssistantResultCard").style.display = "block";
         status.textContent = "Your teaching resource is ready. Please review it before classroom use.";
@@ -1237,6 +1304,28 @@ teacherAssistantButton.addEventListener("click", async () => {
     } finally {
         teacherAssistantButton.disabled = false;
         teacherAssistantButton.textContent = "GENERATE TEACHING RESOURCE";
+    }
+});
+document.getElementById("saveTeacherResource").addEventListener("click", () => {
+    if (!latestTeacherResource) return;
+    try {
+        const saved = getSavedTeacherResources();
+        const meta = latestTeacherResourceMeta || {};
+        const duplicate = saved.find(entry => entry.output === latestTeacherResource && entry.topic === meta.topic);
+        if (duplicate) {
+            document.getElementById("teacherAssistantStatus").textContent = "This resource is already saved in your library.";
+            return;
+        }
+        saved.unshift({
+            id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2),
+            ...meta,
+            output: latestTeacherResource
+        });
+        localStorage.setItem("teacherAssistantResources", JSON.stringify(saved.slice(0, 50)));
+        renderSavedTeacherResources();
+        document.getElementById("teacherAssistantStatus").textContent = "Resource saved to My Saved Teaching Resources on this device.";
+    } catch {
+        document.getElementById("teacherAssistantStatus").textContent = "Could not save the resource. Your browser storage may be full.";
     }
 });
 document.getElementById("copyTeacherResource").addEventListener("click", async () => {
