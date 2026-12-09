@@ -2919,7 +2919,15 @@ function qbVersionsText() {
         const keys=[];
         questions.forEach((q,i)=>{
             let choices=(q.choices||[]).slice(),correct=q.answer;
-            if(q.type==="Multiple choice"&&choices.length){const normalized=correct.trim().toLowerCase();const idx=choices.findIndex(c=>c.trim().toLowerCase()===normalized||c.trim().toLowerCase().replace(/^[a-d][.)]\s*/,"")===normalized.replace(/^[a-d][.)]\s*/,""));const shuffled=qbShuffle(choices);choices=shuffled;correct=idx>=0?shuffled.find(c=>c.trim().toLowerCase()===choices.find(x=>x.trim().toLowerCase()===normalized)?.trim().toLowerCase())||shuffled.find(c=>c.trim().toLowerCase()===normalized)||q.answer:q.answer;}
+            if(q.type==="Multiple choice"&&choices.length){
+                const normalized=String(correct).trim().toLowerCase();
+                const clean=value=>String(value).trim().replace(/^[a-d][.)]\s*/i,"").toLowerCase();
+                let correctChoice=choices.find(c=>String(c).trim().toLowerCase()===normalized||clean(c)===clean(normalized));
+                if(!correctChoice&&/^[a-d]$/i.test(normalized)) correctChoice=choices[normalized.toUpperCase().charCodeAt(0)-65]||null;
+                choices=qbShuffle(choices);
+                const newIndex=correctChoice?choices.findIndex(c=>c===correctChoice):-1;
+                correct=newIndex>=0?String.fromCharCode(65+newIndex):q.answer;
+            }
             output.push((i+1)+". ("+Number(q.points||1)+" pt) "+q.question);
             if(choices.length)choices.forEach((c,j)=>output.push("   "+String.fromCharCode(65+j)+". "+c));
             else output.push("   Answer: ______________________________________________");
