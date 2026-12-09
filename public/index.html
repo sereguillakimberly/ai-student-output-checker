@@ -689,7 +689,10 @@ main {
     </div>
 
     <div class="card">
-        <h3>Recent Assessments</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <h3 style="margin:0">Recent Assessments</h3>
+            <button type="button" class="action secondary" id="dashboardClearHistoryButton">CLEAR HISTORY</button>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>
@@ -946,9 +949,11 @@ main {
             </table>
         </div>
 
-        <button class="action" onclick="exportCSV()">
-            EXPORT CSV
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+            <button type="button" class="action" onclick="exportCSV()">EXPORT CSV</button>
+            <button type="button" class="action secondary" id="historyClearHistoryButton">CLEAR HISTORY</button>
+        </div>
+        <p class="muted">Clear History permanently deletes all saved assessment records from this browser. Export a CSV backup first if you need to keep them.</p>
 
     </div>
 
@@ -2363,6 +2368,33 @@ function updateDashboard() {
         table.appendChild(tr);
     });
 }
+
+// HISTORY CLEARING — affects saved assessment records only.
+function clearAssessmentHistory() {
+    const records = getRecords();
+    if (!records.length) {
+        alert("There are no saved assessment records to clear.");
+        return;
+    }
+    const confirmed = confirm(
+        "Clear all " + records.length + " saved assessment record(s)? This cannot be undone.\n\n" +
+        "This will remove the records shown in the Dashboard and Assessment History, and update related assessment analytics and reports. " +
+        "It will not delete your question bank, teaching resources, student roster, teacher profile, or rubric settings.\n\n" +
+        "Export CSV first if you want a backup."
+    );
+    if (!confirmed) return;
+    setRecords([]);
+    currentResult = null;
+    document.getElementById("historySearch").value = "";
+    document.getElementById("historyFilter").value = "";
+    updateDashboard();
+    updateHistory();
+    if (typeof renderLearningAnalytics === "function") renderLearningAnalytics();
+    if (typeof renderCustomReport === "function") renderCustomReport();
+    alert("Assessment history cleared successfully.");
+}
+document.getElementById("dashboardClearHistoryButton").addEventListener("click", clearAssessmentHistory);
+document.getElementById("historyClearHistoryButton").addEventListener("click", clearAssessmentHistory);
 
 // HISTORY
 
