@@ -105,6 +105,32 @@ h2 { color: var(--navy); }
 
 .muted { color: var(--muted); font-size: 13px; }
 
+.dashboard-welcome {
+    display:flex; justify-content:space-between; align-items:center; gap:18px;
+    padding:26px 28px; margin:0 0 24px; border-radius:16px; color:#fff;
+    background:linear-gradient(115deg,#581c87 0%,#7e22ce 52%,#db2777 100%);
+    box-shadow:0 10px 24px rgba(88,28,135,.16);
+}
+.welcome-eyebrow { display:block; font-size:11px; font-weight:700; letter-spacing:1.5px; opacity:.82; }
+.dashboard-welcome h2 { color:#fff; margin:8px 0 6px; font-size:clamp(24px,3vw,32px); }
+.dashboard-welcome p { margin:0; color:#fce7f3; }
+.welcome-profile-button { flex:0 0 auto; border:1px solid rgba(255,255,255,.55); background:rgba(255,255,255,.12); color:#fff; border-radius:8px; padding:11px 14px; font-weight:700; cursor:pointer; }
+.welcome-profile-button:hover { background:rgba(255,255,255,.22); }
+.dashboard-section-title { margin-bottom:4px; }
+.dashboard-quick-access { margin:24px 0; }
+.quick-access-heading h2 { margin-bottom:4px; }
+.quick-access-heading p { margin-top:0; }
+.quick-access-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.quick-access-card { display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-width:0; min-height:180px; padding:17px; border:1px solid var(--border); border-radius:12px; background:#fff; cursor:pointer; color:var(--text); transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease; }
+.quick-access-card:hover { transform:translateY(-2px); border-color:#c084fc; box-shadow:0 8px 20px rgba(88,28,135,.09); }
+.quick-access-icon { display:grid; place-items:center; width:42px; height:42px; margin-bottom:12px; border-radius:11px; background:#f3e8ff; font-size:22px; }
+.quick-access-title { font-weight:700; color:#581c87; margin-bottom:6px; }
+.quick-access-description { color:var(--muted); font-size:12px; line-height:1.45; }
+.quick-access-link { margin-top:auto; padding-top:13px; color:#9d174d; font-size:12px; font-weight:700; }
+@media(max-width:950px) { .quick-access-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:750px) { .dashboard-welcome { align-items:flex-start; flex-direction:column; padding:21px; } .welcome-profile-button { width:100%; } .quick-access-grid { gap:9px; } .quick-access-card { min-height:170px; padding:13px; } }
+@media(max-width:420px) { .quick-access-grid { grid-template-columns:1fr; } .quick-access-card { min-height:145px; } }
+
 label {
     display: block;
     margin-top: 15px;
@@ -668,8 +694,17 @@ main {
 
 <section id="dashboardPage" class="page active">
 
-    <h2>Teacher Dashboard</h2>
-    <p class="muted">Overview of your student assessments.</p>
+    <section class="dashboard-welcome" aria-labelledby="dashboardWelcomeTitle">
+        <div class="welcome-copy">
+            <span class="welcome-eyebrow">YOUR TEACHING WORKSPACE</span>
+            <h2 id="dashboardWelcomeTitle">Welcome back!</h2>
+            <p id="dashboardWelcomeMessage">Your teaching tools and classroom insights are ready.</p>
+        </div>
+        <button type="button" class="welcome-profile-button" data-page="teacherProfilePage">EDIT TEACHER PROFILE</button>
+    </section>
+
+    <h2 class="dashboard-section-title">At a glance</h2>
+    <p class="muted">A quick overview of your student assessments.</p>
 
     <div class="stats">
 
@@ -689,6 +724,41 @@ main {
         </div>
 
     </div>
+
+    <section class="dashboard-quick-access" aria-labelledby="quickAccessTitle">
+        <div class="quick-access-heading">
+            <div>
+                <h2 id="quickAccessTitle">Quick access</h2>
+                <p class="muted">Jump straight into the tools you use most.</p>
+            </div>
+        </div>
+        <div class="quick-access-grid">
+            <button type="button" class="quick-access-card" data-page="assessmentPage">
+                <span class="quick-access-icon">🧠</span><span class="quick-access-title">New Assessment</span><span class="quick-access-description">Evaluate student outputs and provide feedback.</span><span class="quick-access-link">Open tool →</span>
+            </button>
+            <button type="button" class="quick-access-card" data-page="historyPage">
+                <span class="quick-access-icon">📁</span><span class="quick-access-title">Assessment History</span><span class="quick-access-description">Review previous assessments and results.</span><span class="quick-access-link">View records →</span>
+            </button>
+            <button type="button" class="quick-access-card" data-page="teacherAssistantPage">
+                <span class="quick-access-icon">✨</span><span class="quick-access-title">AI Teacher Assistant</span><span class="quick-access-description">Create lesson resources and teaching materials.</span><span class="quick-access-link">Get assistance →</span>
+            </button>
+            <button type="button" class="quick-access-card" data-page="questionPaperPage">
+                <span class="quick-access-icon">📝</span><span class="quick-access-title">Question Paper Generator</span><span class="quick-access-description">Prepare classroom tests and examinations.</span><span class="quick-access-link">Create questions →</span>
+            </button>
+            <button type="button" class="quick-access-card" data-page="questionBankPage">
+                <span class="quick-access-icon">🗂️</span><span class="quick-access-title">Question Bank & Exam Builder</span><span class="quick-access-description">Organize questions and build exam versions.</span><span class="quick-access-link">Open question bank →</span>
+            </button>
+            <button type="button" class="quick-access-card" data-page="learningAnalyticsPage">
+                <span class="quick-access-icon">📊</span><span class="quick-access-title">Learning Analytics</span><span class="quick-access-description">Explore student performance and learning trends.</span><span class="quick-access-link">View analytics →</span>
+            </button>
+            <button type="button" class="quick-access-card" data-page="reportsPage">
+                <span class="quick-access-icon">📈</span><span class="quick-access-title">Custom Reports</span><span class="quick-access-description">Prepare assessment summaries and reports.</span><span class="quick-access-link">Create report →</span>
+            </button>
+            <button type="button" class="quick-access-card" data-page="rosterPage">
+                <span class="quick-access-icon">👩‍🎓</span><span class="quick-access-title">Student Roster</span><span class="quick-access-description">Manage your class list and student details.</span><span class="quick-access-link">Manage students →</span>
+            </button>
+        </div>
+    </section>
 
     <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -1292,6 +1362,21 @@ document.querySelectorAll("[data-page]").forEach(button => {
     });
 });
 
+// Personalized dashboard greeting uses the signed-in teacher's existing local profile.
+function updateDashboardWelcome() {
+    const profile = getTeachwiseProfile();
+    const name = String(profile.teacherName || "").trim();
+    const title = document.getElementById("dashboardWelcomeTitle");
+    const message = document.getElementById("dashboardWelcomeMessage");
+    if (!title || !message) return;
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    title.textContent = name ? greeting + ", " + name + "!" : greeting + "!";
+    message.textContent = profile.schoolName
+        ? "Welcome to your TEACHWISE workspace at " + profile.schoolName + ". Your teaching tools are ready."
+        : "Your teaching tools and classroom insights are ready. Add your teacher details to personalize this space.";
+}
+
 // TEACHER PROFILE — device-local, scoped to the signed-in teacher.
 function teachwiseUserScope() {
     try {
@@ -1382,6 +1467,7 @@ document.getElementById("saveTeacherProfile").addEventListener("click", () => {
 });
 loadTeachwiseProfileForm();
 applyTeachwiseProfile();
+updateDashboardWelcome();
 
 // LEARNING ANALYTICS — read-only summary of saved assessment records.
 function renderLearningAnalytics() {
@@ -2334,6 +2420,7 @@ function printReport() {
 // DASHBOARD
 
 function updateDashboard() {
+    updateDashboardWelcome();
     const records = getRecords();
 
     const average = records.length
@@ -2390,6 +2477,7 @@ function clearAssessmentHistory() {
     document.getElementById("historySearch").value = "";
     document.getElementById("historyFilter").value = "";
     updateDashboard();
+    updateDashboardWelcome();
     updateHistory();
     if (typeof renderLearningAnalytics === "function") renderLearningAnalytics();
     if (typeof renderCustomReport === "function") renderCustomReport();
