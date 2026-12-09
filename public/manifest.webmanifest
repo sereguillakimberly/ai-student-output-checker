@@ -1,7 +1,7 @@
 {
-  "name": "AI Student Output Checker",
-  "short_name": "Output Checker",
-  "description": "Teacher AI Student Assessment Platform",
+  "name": "TEACHWISE — Education & Assessment Suite",
+  "short_name": "TEACHWISE",
+  "description": "Assess Learning. Create Resources. Improve Teaching.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
