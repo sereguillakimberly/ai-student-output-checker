@@ -1339,7 +1339,8 @@ document.querySelectorAll("[data-page]").forEach(button => {
         document.querySelectorAll(".page")
             .forEach(p => p.classList.remove("active"));
 
-        button.classList.add("active");
+        const matchingNavButton = document.querySelector('.sidebar button[data-page="' + button.dataset.page + '"]');
+        if (matchingNavButton) matchingNavButton.classList.add("active");
 
         document.getElementById(button.dataset.page)
             .classList.add("active");
