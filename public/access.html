@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#7e22ce"><title>Smart Student Output Checker | Teacher Access</title>
+<meta name="theme-color" content="#7e22ce"><title>TEACHWISE | Teacher Access</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
 :root{font-family:Arial,sans-serif;color:#3b2345;background:#fdf2f8}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(110deg,#6b21a8,#db2777);color:white;padding:22px}main{max-width:900px;margin:28px auto;padding:0 16px}.card{background:white;border:1px solid #f1c8df;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 4px 18px #581c8710}h1{margin:0;font-size:22px}h2{color:#7e22ce;margin-top:0}.muted{color:#806b87;font-size:13px}label{display:block;font-weight:bold;font-size:14px;margin:12px 0 6px}input,textarea{width:100%;padding:12px;border:1px solid #d8c4d9;border-radius:7px;font:inherit}button{border:0;border-radius:7px;padding:12px 16px;background:linear-gradient(110deg,#7e22ce,#db2777);color:white;font-weight:bold;cursor:pointer;margin:8px 6px 0 0}button.secondary{background:#f3e8ff;color:#6b21a8}button.danger{background:#b91c1c}button:disabled{opacity:.5}section{display:none}.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}.status{padding:12px;background:#f3e8ff;border-radius:8px;margin:12px 0}.success{background:#dcfce7;color:#166534}.error{background:#fee2e2;color:#991b1b}.payment{border:1px dashed #c084fc;padding:16px;border-radius:10px;margin:12px 0}.payment strong{font-size:26px;color:#7e22ce}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #f1c8df;vertical-align:top}img.proof{max-width:180px;max-height:180px;display:block}a{color:#7e22ce}small{color:#806b87}@media(max-width:600px){main{margin:14px auto}.card{padding:16px}table{display:block;overflow-x:auto;white-space:nowrap}}
@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header><h1>Smart Student Output Checker</h1><div>Teacher account and GCash subscription access</div></header>
+<header><h1>TEACHWISE</h1><div>Education & Assessment Suite · Teacher account and GCash subscription access</div></header>
 <main>
 <section id="authSection" class="card">
 <h2>Teacher / Administrator Login</h2>
@@ -25,7 +25,7 @@
 <div class="card">
 <div class="row"><div><h2>Teacher Subscription</h2><div id="teacherEmail" class="muted"></div></div><div style="text-align:right"><button id="logoutTeacher" class="secondary">Log Out</button></div></div>
 <div id="teacherStatus" class="status">Checking subscription...</div>
-<div id="activeAccess" style="display:none"><button id="openApp">Open Smart Student Output Checker</button></div>
+<div id="activeAccess" style="display:none"><button id="openApp">Open TEACHWISE</button></div>
 </div>
 <div id="paymentCard" class="card">
 <h2>Pay through GCash</h2>
