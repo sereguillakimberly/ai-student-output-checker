@@ -628,6 +628,7 @@ main {
     <button data-page="learningAnalyticsPage">📊 Learning Analytics</button>
     <button data-page="teacherAssistantPage">✨ AI Teacher Assistant</button>
     <button data-page="questionPaperPage">📝 Question Paper Generator</button>
+    <button data-page="questionBankPage">🗂️ Question Bank & Exam Builder</button>
     <button data-page="teacherProfilePage">👤 Teacher Profile</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
 </nav>
@@ -1062,6 +1063,63 @@ main {
         <h3>My Saved Teaching Resources</h3>
         <p class="muted">Resources are saved in this browser on this device. They are not synced to other devices.</p>
         <div id="savedTeacherResourcesList" aria-live="polite"></div>
+    </div>
+</section>
+
+<!-- QUESTION BANK & EXAM BUILDER -->
+<section id="questionBankPage" class="page">
+    <h2>Question Bank & Exam Builder</h2>
+    <p class="muted">Build your reusable question collection, then assemble and shuffle test versions. Your bank is saved privately in this browser for the signed-in teacher.</p>
+    <div class="card">
+        <h3 id="qbFormTitle">Add a Question</h3>
+        <div class="grid-two">
+            <div><label for="qbGrade">Grade level *</label><select id="qbGrade"><option>Kindergarten</option><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select></div>
+            <div><label for="qbSubject">Subject *</label><input id="qbSubject" maxlength="120" placeholder="e.g. Science"></div>
+            <div><label for="qbTopic">Topic *</label><input id="qbTopic" maxlength="180" placeholder="e.g. Water cycle"></div>
+            <div><label for="qbType">Question type *</label><select id="qbType"><option>Multiple choice</option><option>True or false</option><option>Identification</option><option>Matching type</option><option>Enumeration</option><option>Short answer</option><option>Essay</option></select></div>
+        </div>
+        <label for="qbQuestion">Question / Prompt *</label><textarea id="qbQuestion" rows="3" maxlength="3000" placeholder="Enter the question"></textarea>
+        <div id="qbChoicesWrap">
+            <label for="qbChoices">Answer choices (one per line; multiple choice only)</label><textarea id="qbChoices" rows="4" maxlength="2000" placeholder="A. First choice&#10;B. Second choice&#10;C. Third choice&#10;D. Fourth choice"></textarea>
+        </div>
+        <div class="grid-two">
+            <div><label for="qbAnswer">Correct answer / Expected response *</label><input id="qbAnswer" maxlength="1200" placeholder="Enter the correct answer or scoring guide"></div>
+            <div><label for="qbPoints">Points *</label><input id="qbPoints" type="number" min="1" max="50" value="1"></div>
+        </div>
+        <label for="qbCompetency">Learning competency (optional)</label><input id="qbCompetency" maxlength="500" placeholder="Teacher-provided competency or objective">
+        <label for="qbExplanation">Explanation / Notes (optional)</label><textarea id="qbExplanation" rows="2" maxlength="1200"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="action" id="qbSaveButton">SAVE QUESTION</button><button type="button" class="action secondary" id="qbCancelEdit" style="display:none">CANCEL EDIT</button></div>
+        <p id="qbStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card">
+        <h3>My Question Bank (<span id="qbCount">0</span>)</h3>
+        <div class="grid-two">
+            <div><label for="qbSearch">Search questions</label><input id="qbSearch" placeholder="Search question, topic, or competency"></div>
+            <div><label for="qbFilterSubject">Filter by subject</label><select id="qbFilterSubject"><option value="">All subjects</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+            <button type="button" class="action secondary" id="qbImportButton">IMPORT EXCEL / CSV</button>
+            <button type="button" class="action secondary" id="qbExportButton">EXPORT QUESTION BANK</button>
+            <button type="button" class="action secondary" id="qbTemplateButton">DOWNLOAD TEMPLATE</button>
+            <input type="file" id="qbImportFile" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+        <p class="muted">Import columns: Grade, Subject, Topic, Type, Question, Choices (use | between choices), Answer, Points, Competency, Explanation.</p>
+        <div id="qbList" aria-live="polite"></div>
+    </div>
+    <div class="card">
+        <h3>Custom Exam Builder</h3>
+        <p class="muted">Select saved questions from the list above, or select all filtered questions. Test versions shuffle question order and multiple-choice options while keeping the answer key matched.</p>
+        <div class="grid-two">
+            <div><label for="qbExamTitle">Examination title</label><input id="qbExamTitle" maxlength="160" placeholder="e.g. Unit 2 Assessment"></div>
+            <div><label for="qbVersions">Number of versions</label><select id="qbVersions"><option value="1">1 version</option><option value="2" selected>2 versions (A and B)</option><option value="3">3 versions (A, B, C)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="action secondary" id="qbSelectFiltered">SELECT FILTERED</button><button type="button" class="action secondary" id="qbClearSelection">CLEAR SELECTION</button><button type="button" class="action" id="qbBuildExam">BUILD EXAM VERSIONS</button></div>
+        <p id="qbBuilderStatus" role="status" aria-live="polite"></p>
+        <div id="qbExamOutput" style="display:none;margin-top:16px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="action secondary" id="qbPrintExam">PRINT VERSIONS</button><button type="button" class="action secondary" id="qbDownloadExam">DOWNLOAD WORD</button><button type="button" class="action secondary" id="qbDownloadExamPdf">DOWNLOAD PDF</button></div>
+            <pre id="qbExamText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6"></pre>
+            <p class="muted">Answer keys are included after each version for teacher use. Separate student copies before administering.</p>
+        </div>
     </div>
 </section>
 
@@ -2715,6 +2773,184 @@ document.getElementById("downloadQuestionPaperPdf").addEventListener("click", ()
     });
     pdf.save(questionPaperFilename("pdf"));
 });
+
+
+/* QUESTION BANK & EXAM BUILDER — teacher-scoped browser storage; independent of scanner and grading. */
+function qbStorageKey() { return "teachwiseQuestionBank:" + teachwiseUserScope(); }
+function qbLoad() {
+    try { const data = JSON.parse(localStorage.getItem(qbStorageKey()) || "[]"); return Array.isArray(data) ? data : []; }
+    catch { return []; }
+}
+function qbStore(data) { localStorage.setItem(qbStorageKey(), JSON.stringify(data)); }
+let qbEditingId = null;
+let qbSelectedIds = new Set();
+let qbLastExam = "";
+function qbEscape(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function qbTypeChanged() {
+    document.getElementById("qbChoicesWrap").style.display = document.getElementById("qbType").value === "Multiple choice" ? "" : "none";
+}
+document.getElementById("qbType").addEventListener("change", qbTypeChanged);
+function qbResetForm() {
+    qbEditingId = null;
+    ["qbTopic","qbSubject","qbQuestion","qbChoices","qbAnswer","qbCompetency","qbExplanation"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("qbGrade").value = "Grade 6";
+    document.getElementById("qbType").value = "Multiple choice";
+    document.getElementById("qbPoints").value = "1";
+    document.getElementById("qbFormTitle").textContent = "Add a Question";
+    document.getElementById("qbSaveButton").textContent = "SAVE QUESTION";
+    document.getElementById("qbCancelEdit").style.display = "none";
+    qbTypeChanged();
+}
+document.getElementById("qbSaveButton").addEventListener("click", () => {
+    const question = document.getElementById("qbQuestion").value.trim();
+    const subject = document.getElementById("qbSubject").value.trim();
+    const topic = document.getElementById("qbTopic").value.trim();
+    const answer = document.getElementById("qbAnswer").value.trim();
+    const points = Number(document.getElementById("qbPoints").value);
+    const type = document.getElementById("qbType").value;
+    const choices = document.getElementById("qbChoices").value.split("\n").map(v=>v.trim()).filter(Boolean);
+    const status = document.getElementById("qbStatus");
+    if (!question || !subject || !topic || !answer) { status.textContent = "Complete the subject, topic, question, and expected answer."; return; }
+    if (!Number.isInteger(points) || points < 1 || points > 50) { status.textContent = "Points must be a whole number from 1 to 50."; return; }
+    if (type === "Multiple choice" && choices.length < 2) { status.textContent = "Add at least two answer choices, one per line."; return; }
+    const bank = qbLoad();
+    const item = {
+        id: qbEditingId || ("q_" + Date.now() + "_" + Math.random().toString(36).slice(2,8)),
+        grade: document.getElementById("qbGrade").value, subject, topic, type, question, choices,
+        answer, points, competency: document.getElementById("qbCompetency").value.trim(),
+        explanation: document.getElementById("qbExplanation").value.trim(),
+        updatedAt: new Date().toISOString()
+    };
+    const index = bank.findIndex(q=>q.id===item.id);
+    if (index >= 0) bank[index] = item; else bank.unshift(item);
+    qbStore(bank); qbResetForm(); status.textContent = "Question saved in your teacher-specific question bank."; qbRender();
+});
+document.getElementById("qbCancelEdit").addEventListener("click", qbResetForm);
+function qbFiltered() {
+    const term = document.getElementById("qbSearch").value.trim().toLowerCase();
+    const subject = document.getElementById("qbFilterSubject").value;
+    return qbLoad().filter(q=>(!subject || q.subject===subject) && (!term || [q.question,q.topic,q.subject,q.competency,q.answer].join(" ").toLowerCase().includes(term)));
+}
+function qbRender() {
+    const bank=qbLoad(), filtered=qbFiltered();
+    document.getElementById("qbCount").textContent=bank.length;
+    const subjectSelect=document.getElementById("qbFilterSubject"), current=subjectSelect.value;
+    const subjects=[...new Set(bank.map(q=>q.subject).filter(Boolean))].sort();
+    subjectSelect.innerHTML='<option value="">All subjects</option>'+subjects.map(s=>'<option value="'+qbEscape(s)+'">'+qbEscape(s)+'</option>').join("");
+    if(subjects.includes(current)) subjectSelect.value=current;
+    const list=document.getElementById("qbList");
+    if(!filtered.length){list.innerHTML='<p class="muted">No questions found. Add a question or import an Excel/CSV file.</p>';return;}
+    list.innerHTML=filtered.map(q=>'<div class="card" style="margin:10px 0;padding:14px"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal"><input type="checkbox" class="qb-select" data-id="'+qbEscape(q.id)+'" '+(qbSelectedIds.has(q.id)?'checked':'')+' style="width:auto;margin-top:4px"><span><strong>'+qbEscape(q.subject)+' · '+qbEscape(q.grade)+' · '+qbEscape(q.topic)+'</strong><br><span class="muted">'+qbEscape(q.type)+' · '+Number(q.points||1)+' point(s)</span><br>'+qbEscape(q.question)+'</span></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="action secondary qb-edit" data-id="'+qbEscape(q.id)+'">EDIT</button><button type="button" class="action secondary qb-delete" data-id="'+qbEscape(q.id)+'">DELETE</button></div></div>').join("");
+    list.querySelectorAll(".qb-select").forEach(el=>el.addEventListener("change",()=>{if(el.checked)qbSelectedIds.add(el.dataset.id);else qbSelectedIds.delete(el.dataset.id);}));
+    list.querySelectorAll(".qb-edit").forEach(el=>el.addEventListener("click",()=>qbEdit(el.dataset.id)));
+    list.querySelectorAll(".qb-delete").forEach(el=>el.addEventListener("click",()=>qbDelete(el.dataset.id)));
+}
+function qbEdit(id) {
+    const q=qbLoad().find(x=>x.id===id); if(!q)return;
+    qbEditingId=id;
+    const values={qbGrade:q.grade,qbSubject:q.subject,qbTopic:q.topic,qbType:q.type,qbQuestion:q.question,qbChoices:(q.choices||[]).join("\n"),qbAnswer:q.answer,qbPoints:q.points,qbCompetency:q.competency||"",qbExplanation:q.explanation||""};
+    Object.entries(values).forEach(([key,value])=>document.getElementById(key).value=value);
+    document.getElementById("qbFormTitle").textContent="Edit Question";
+    document.getElementById("qbSaveButton").textContent="UPDATE QUESTION";
+    document.getElementById("qbCancelEdit").style.display="";
+    qbTypeChanged(); document.getElementById("qbFormTitle").scrollIntoView({behavior:"smooth"});
+}
+function qbDelete(id) {
+    if(!confirm("Delete this question from your question bank?"))return;
+    qbStore(qbLoad().filter(q=>q.id!==id)); qbSelectedIds.delete(id); qbRender();
+}
+document.getElementById("qbSearch").addEventListener("input",qbRender);
+document.getElementById("qbFilterSubject").addEventListener("change",qbRender);
+document.getElementById("qbSelectFiltered").addEventListener("click",()=>{qbFiltered().forEach(q=>qbSelectedIds.add(q.id));qbRender();document.getElementById("qbBuilderStatus").textContent=qbSelectedIds.size+" question(s) selected.";});
+document.getElementById("qbClearSelection").addEventListener("click",()=>{qbSelectedIds.clear();qbRender();document.getElementById("qbBuilderStatus").textContent="Selection cleared.";});
+document.getElementById("qbImportButton").addEventListener("click",()=>document.getElementById("qbImportFile").click());
+function qbParseCSV(text) {
+    const rows=[]; let row=[],cell="",quoted=false;
+    for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell="";}else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}else cell+=c;}
+    row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
+    if(rows.length<2)return [];
+    const headers=rows.shift().map(v=>v.trim().toLowerCase());
+    const get=(r,names)=>{const i=headers.findIndex(h=>names.includes(h));return i<0?"":(r[i]||"").trim();};
+    return rows.map(r=>({grade:get(r,["grade","grade level"])||"Grade 6",subject:get(r,["subject"]),topic:get(r,["topic"]),type:get(r,["type","question type"])||"Multiple choice",question:get(r,["question","prompt"]),choices:get(r,["choices","options"]).split("|").map(v=>v.trim()).filter(Boolean),answer:get(r,["answer","correct answer"]),points:Number(get(r,["points"])||1),competency:get(r,["competency","learning competency"]),explanation:get(r,["explanation","notes"])})).filter(q=>q.subject&&q.topic&&q.question&&q.answer&&Number.isInteger(q.points)&&q.points>0);
+}
+document.getElementById("qbImportFile").addEventListener("change",async event=>{
+    const file=event.target.files[0];if(!file)return;
+    const status=document.getElementById("qbStatus");
+    try{
+        let rows;
+        if(/\.csv$/i.test(file.name))rows=qbParseCSV(await file.text());
+        else{
+            if(!window.XLSX)throw new Error("Excel import library could not load. Try CSV instead.");
+            const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+            rows=qbParseCSV(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]));
+        }
+        if(!rows.length)throw new Error("No valid questions found. Check the template columns and required fields.");
+        const bank=qbLoad();rows.forEach(q=>bank.unshift({...q,id:"q_"+Date.now()+"_"+Math.random().toString(36).slice(2,9),updatedAt:new Date().toISOString()}));
+        qbStore(bank);qbRender();status.textContent=rows.length+" question(s) imported successfully.";
+    }catch(error){status.textContent=error.message;}
+    event.target.value="";
+});
+function qbCSV(rows) {
+    return rows.map(row=>row.map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+}
+document.getElementById("qbExportButton").addEventListener("click",()=>{
+    const rows=[["Grade","Subject","Topic","Type","Question","Choices","Answer","Points","Competency","Explanation"],...qbLoad().map(q=>[q.grade,q.subject,q.topic,q.type,q.question,(q.choices||[]).join("|"),q.answer,q.points,q.competency,q.explanation])];
+    const blob=new Blob(["\ufeff"+qbCSV(rows)],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="TEACHWISE_Question_Bank.csv";a.click();URL.revokeObjectURL(url);
+});
+document.getElementById("qbTemplateButton").addEventListener("click",()=>{
+    const rows=[["Grade","Subject","Topic","Type","Question","Choices","Answer","Points","Competency","Explanation"],["Grade 6","Science","Water cycle","Multiple choice","Which process changes liquid water into vapor?","Evaporation|Condensation|Precipitation","Evaporation",1,"Describe stages of the water cycle",""]];
+    const blob=new Blob(["\ufeff"+qbCSV(rows)],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="TEACHWISE_Question_Bank_Template.csv";a.click();URL.revokeObjectURL(url);
+});
+function qbShuffle(array) {
+    const copy=array.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;
+}
+function qbVersionsText() {
+    const selected=qbLoad().filter(q=>qbSelectedIds.has(q.id));
+    if(!selected.length)throw new Error("Select at least one saved question first.");
+    const versions=Number(document.getElementById("qbVersions").value);
+    const title=document.getElementById("qbExamTitle").value.trim()||"Class Examination";
+    const letters=["A","B","C"];let output=[];
+    versions===1?output.push("TEACHWISE — "+title+"\nVERSION A"):null;
+    for(let v=0;v<versions;v++){
+        const questions=qbShuffle(selected);
+        output.push("\n"+ "=".repeat(54)+"\nTEACHWISE — "+title+"\nVERSION "+letters[v]+"\nName: __________________________  Grade/Section: ______________\nDate: __________________________  Score: ______ / "+questions.reduce((n,q)=>n+Number(q.points||1),0)+"\n\nDIRECTIONS: Read each item carefully. Write your answers in the space provided.\n");
+        const keys=[];
+        questions.forEach((q,i)=>{
+            let choices=(q.choices||[]).slice(),correct=q.answer;
+            if(q.type==="Multiple choice"&&choices.length){const normalized=correct.trim().toLowerCase();const idx=choices.findIndex(c=>c.trim().toLowerCase()===normalized||c.trim().toLowerCase().replace(/^[a-d][.)]\s*/,"")===normalized.replace(/^[a-d][.)]\s*/,""));const shuffled=qbShuffle(choices);choices=shuffled;correct=idx>=0?shuffled.find(c=>c.trim().toLowerCase()===choices.find(x=>x.trim().toLowerCase()===normalized)?.trim().toLowerCase())||shuffled.find(c=>c.trim().toLowerCase()===normalized)||q.answer:q.answer;}
+            output.push((i+1)+". ("+Number(q.points||1)+" pt) "+q.question);
+            if(choices.length)choices.forEach((c,j)=>output.push("   "+String.fromCharCode(65+j)+". "+c));
+            else output.push("   Answer: ______________________________________________");
+            keys.push((i+1)+". "+correct);
+            if(q.type==="Essay"||q.type==="Short answer")keys[keys.length-1]+=" — Suggested response/scoring: "+q.answer;
+        });
+        output.push("\nANSWER KEY — TEACHER COPY\n"+keys.join("\n"));
+    }
+    return output.join("\n");
+}
+document.getElementById("qbBuildExam").addEventListener("click",()=>{
+    try{qbLastExam=qbVersionsText();document.getElementById("qbExamText").textContent=qbLastExam;document.getElementById("qbExamOutput").style.display="block";document.getElementById("qbBuilderStatus").textContent="Exam version(s) created. Review the keys before printing.";document.getElementById("qbExamOutput").scrollIntoView({behavior:"smooth"});}
+    catch(error){document.getElementById("qbBuilderStatus").textContent=error.message;}
+});
+function qbExamFilename(ext){return "TEACHWISE_Custom_Exam."+ext;}
+document.getElementById("qbPrintExam").addEventListener("click",()=>{
+    if(!qbLastExam)return;const win=window.open("","_blank");if(!win){document.getElementById("qbBuilderStatus").textContent="Allow pop-ups to print.";return;}
+    const safe=qbLastExam.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    win.document.write("<!doctype html><html><head><title>TEACHWISE Custom Exam</title><style>body{font:12pt Arial;margin:18mm;line-height:1.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}@page{margin:15mm}</style></head><body><pre>"+safe+"</pre></body></html>");win.document.close();win.focus();win.print();
+});
+document.getElementById("qbDownloadExam").addEventListener("click",()=>{
+    if(!qbLastExam)return;const safe=qbLastExam.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    const blob=new Blob(["\ufeff<!doctype html><html><head><meta charset='utf-8'></head><body><pre style='font:12pt Arial;white-space:pre-wrap'>"+safe+"</pre></body></html>"],{type:"application/msword"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=qbExamFilename("doc");a.click();URL.revokeObjectURL(url);
+});
+document.getElementById("qbDownloadExamPdf").addEventListener("click",()=>{
+    if(!qbLastExam)return;if(!window.jspdf||!window.jspdf.jsPDF){document.getElementById("qbBuilderStatus").textContent="PDF library unavailable. Use Print and choose Save as PDF.";return;}
+    const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),margin=15,w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();let y=margin;
+    qbLastExam.split("\n").forEach(line=>pdf.splitTextToSize(line,w-margin*2).forEach(part=>{if(y>h-margin){pdf.addPage();y=margin;}pdf.text(part,margin,y);y+=6;}));
+    pdf.save(qbExamFilename("pdf"));
+});
+qbResetForm(); qbRender();
 
 </script>
 
