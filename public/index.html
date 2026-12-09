@@ -639,6 +639,91 @@ main {
 
     button { display: none !important; }
 }
+
+/* TEACHWISE dark theme — presentation only */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --navy: #d8b4fe;
+    --blue: #f9a8d4;
+    --bg: #171321;
+    --white: #211b2d;
+    --text: #f3eafa;
+    --muted: #c0b2ca;
+    --border: #493653;
+}
+html[data-theme="dark"] body { background:var(--bg); color:var(--text); }
+html[data-theme="dark"] main { color:var(--text); }
+html[data-theme="dark"] h2,
+html[data-theme="dark"] .stat-number { color:var(--navy); }
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .getting-started,
+html[data-theme="dark"] .getting-started-step,
+html[data-theme="dark"] .quick-access-card,
+html[data-theme="dark"] .copyright-mark {
+    background:#211b2d; color:var(--text); border-color:var(--border);
+}
+html[data-theme="dark"] .getting-started summary,
+html[data-theme="dark"] .getting-started-step h3,
+html[data-theme="dark"] .quick-access-title { color:#e9d5ff; }
+html[data-theme="dark"] .getting-started-step { background:#2a2036; }
+html[data-theme="dark"] .quick-access-card:hover { border-color:#a78bfa; }
+html[data-theme="dark"] .quick-access-icon,
+html[data-theme="dark"] .score-box,
+html[data-theme="dark"] .criterion,
+html[data-theme="dark"] .feedback-box,
+html[data-theme="dark"] button.secondary {
+    background:#382744; color:#f3e8ff; border-color:#62446f;
+}
+html[data-theme="dark"] .quick-access-link,
+html[data-theme="dark"] .tag { color:#f9a8d4; }
+html[data-theme="dark"] .tag { background:#48243e; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background:#211b2d; color:#f3eafa; border-color:#604b6d;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color:#aa9bb5; }
+html[data-theme="dark"] th { background:#30253a; color:#f3eafa; }
+html[data-theme="dark"] td,
+html[data-theme="dark"] th { border-color:#493653; }
+html[data-theme="dark"] #voiceRecorder { background:#211b2d; border-color:var(--border); }
+html[data-theme="dark"] .rubric-row,
+html[data-theme="dark"] .table-wrap { color:var(--text); }
+html[data-theme="dark"] .copyright-mark { color:#e9d5ff; }
+html[data-theme="dark"] .copyright-symbol { background:#a855f7; color:#fff; }
+html[data-theme="dark"] .site-footer,
+html[data-theme="dark"] footer,
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .getting-started-intro,
+html[data-theme="dark"] .getting-started-step p,
+html[data-theme="dark"] .quick-access-description { color:var(--muted); }
+html[data-theme="dark"] .dashboard-welcome { box-shadow:0 10px 24px rgba(0,0,0,.28); }
+html[data-theme="dark"] .sidebar { background:#21152d; }
+html[data-theme="dark"] .sidebar button { color:#eadcf3; }
+html[data-theme="dark"] .sidebar button.active,
+html[data-theme="dark"] .sidebar button:hover { background:#713b82; color:#fff; }
+html[data-theme="dark"] .theme-toggle {
+    background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.5);
+}
+html[data-theme="dark"] .theme-toggle:hover { background:rgba(255,255,255,.24); }
+.theme-toggle {
+    position:absolute; top:18px; right:24px; margin:0; min-height:40px;
+    padding:9px 13px; border:1px solid rgba(255,255,255,.6);
+    border-radius:8px; background:rgba(255,255,255,.14); color:#fff;
+    font-weight:700; cursor:pointer;
+}
+header { position:relative; padding-right:190px; }
+@media(max-width:750px) {
+    header { padding-right:16px; padding-bottom:66px; }
+    .theme-toggle { top:auto; right:auto; left:16px; bottom:14px; }
+}
+@media print {
+    .theme-toggle { display:none !important; }
+    html[data-theme="dark"] body,
+    html[data-theme="dark"] .card { background:#fff !important; color:#111 !important; }
+}
+
 </style>
 </head>
 
@@ -647,6 +732,7 @@ main {
 <header>
     <h1>TEACHWISE</h1>
     <div>Education & Assessment Suite<br>Assess Learning. Create Resources. Improve Teaching.</div>
+<button type="button" id="themeToggleButton" class="theme-toggle" aria-pressed="false">🌙 Dark mode</button>
 <button type="button" id="installAppButton" class="action secondary" style="display:none;margin-top:12px;">INSTALL APP</button>
 </header>
 
@@ -1381,6 +1467,38 @@ main {
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
+
+ // TEACHWISE theme preference — stored locally; does not touch assessment data.
+(function initTeachwiseTheme() {
+    const themeKey = "teachwiseThemePreference";
+    const root = document.documentElement;
+    const toggle = document.getElementById("themeToggleButton");
+    function applyTheme(theme) {
+        const dark = theme === "dark";
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        if (toggle) {
+            toggle.textContent = dark ? "☀️ Light mode" : "🌙 Dark mode";
+            toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+            toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+        }
+    }
+    let savedTheme = "light";
+    try {
+        const stored = localStorage.getItem(themeKey);
+        if (stored === "dark" || stored === "light") savedTheme = stored;
+    } catch (error) {
+        console.warn("Theme preference could not be read from this browser.", error);
+    }
+    applyTheme(savedTheme);
+    if (toggle) {
+        toggle.addEventListener("click", () => {
+            const nextTheme = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            applyTheme(nextTheme);
+            try { localStorage.setItem(themeKey, nextTheme); }
+            catch (error) { console.warn("Theme preference could not be saved in this browser.", error); }
+        });
+    }
+})();
 
 // NAVIGATION
 
