@@ -1598,7 +1598,7 @@ function teachwiseSaveDraft(page, announce) {
     if (config.checks) data.questionTypes = Array.from(document.querySelectorAll(config.checks[0])).filter(el => el.checked).map(el => el.value);
     const output = document.getElementById(config.output);
     if (output && output.textContent.trim()) data.output = output.textContent;
-    const meaningful = Object.entries(data).some(([key,value]) => key === "output" ? String(value).trim() : Array.isArray(value) ? value.length : typeof value === "boolean" ? value : String(value || "").trim());
+    const meaningful = Object.entries(data).some(([key,value]) => key === "output" ? String(value).trim() : Array.isArray(value) ? value.length : typeof value === "boolean" ? false : String(value || "").trim());
     const drafts = teachwiseLoadDrafts();
     if (!meaningful) {
         delete drafts[page];
@@ -1639,8 +1639,14 @@ function teachwiseRestoreDraft(page) {
     if (draft.output) {
         document.getElementById(config.output).textContent = draft.output;
         document.getElementById(config.resultCard).style.display = "block";
-        if (page === "teacherAssistantPage") latestTeacherResource = draft.output;
-        if (page === "questionPaperPage") latestQuestionPaper = draft.output;
+        if (page === "teacherAssistantPage") {
+            latestTeacherResource = draft.output;
+            latestTeacherResourceMeta = { topic: draft.assistantTopic || "teaching-resource", subject: draft.assistantSubject || "", gradeLevel: draft.assistantGrade || "", resourceType: draft.assistantResource || "teaching resource" };
+        }
+        if (page === "questionPaperPage") {
+            latestQuestionPaper = draft.output;
+            latestQuestionPaperMeta = { gradeLevel: draft.paperGrade || "", subject: draft.paperSubject || "", topic: draft.paperTopic || "" };
+        }
     }
     const status = document.getElementById(config.status);
     if (status) status.textContent = "Recovered draft · Last saved " + new Date(draft.updatedAt).toLocaleString() + ".";
@@ -1692,7 +1698,6 @@ Object.entries(teachwiseDraftPages).forEach(([page,config]) => {
         if (field) field.addEventListener("change", () => teachwiseScheduleDraftSave(page));
     });
     if (config.checks) document.querySelectorAll(config.checks[0]).forEach(field => field.addEventListener("change", () => teachwiseScheduleDraftSave(page)));
-    teachwiseRestoreDraft(page);
 });
 renderTeachwiseDrafts();
 
@@ -3098,6 +3103,9 @@ updateDashboard();
 /* QUESTION PAPER GENERATOR — independent of scanner and grading workflows. */
 let latestQuestionPaper = "";
 let latestQuestionPaperMeta = null;
+teachwiseRestoreDraft("teacherAssistantPage");
+teachwiseRestoreDraft("questionPaperPage");
+renderTeachwiseDrafts();
 const questionPaperButton = document.getElementById("generateQuestionPaper");
 questionPaperButton.addEventListener("click", async () => {
     const gradeLevel = document.getElementById("paperGrade").value;
