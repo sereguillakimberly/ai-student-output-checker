@@ -1598,7 +1598,7 @@ function teachwiseSaveDraft(page, announce) {
     if (config.checks) data.questionTypes = Array.from(document.querySelectorAll(config.checks[0])).filter(el => el.checked).map(el => el.value);
     const output = document.getElementById(config.output);
     if (output && output.textContent.trim()) data.output = output.textContent;
-    const meaningful = Object.entries(data).some(([key,value]) => key === "output" ? String(value).trim() : Array.isArray(value) ? value.length : typeof value === "boolean" ? false : String(value || "").trim());
+    const meaningful = Object.entries(data).some(([key,value]) => key === "output" ? String(value).trim() : key === "questionTypes" ? false : Array.isArray(value) ? value.length : typeof value === "boolean" ? false : String(value || "").trim());
     const drafts = teachwiseLoadDrafts();
     if (!meaningful) {
         delete drafts[page];
