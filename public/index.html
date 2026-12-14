@@ -1309,7 +1309,7 @@ header { position:relative; padding-right:190px; }
 .recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}
 .recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}
 .recognition-topline,.recognition-bottomline{font:700 9px Arial,sans-serif;letter-spacing:3px;color:#916b25}
-.recognition-header{margin:14px 0 2px;line-height:1.4}
+.recognition-logo-row{width:100%;display:flex;align-items:center;justify-content:center;gap:28px;min-height:0;margin:8px 0 4px}.recognition-logo{width:76px;height:76px;object-fit:contain;background:transparent}.recognition-header{margin:8px 0 2px;line-height:1.4}
 .recognition-school{font:bold 20px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:1px}
 .recognition-headerline{font:11px Arial,sans-serif;color:#526173}
 .recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}
@@ -1344,6 +1344,21 @@ header { position:relative; padding-right:190px; }
     </div>
     <div class="card">
         <h3>2. Certificate details</h3>
+        <div class="grid-two" style="margin-bottom:14px">
+            <div>
+                <label for="certificateLogo1">Logo 1 (school / division)</label>
+                <input type="file" id="certificateLogo1" accept="image/png,image/jpeg,image/webp">
+                <img id="certificateLogoPreview1" alt="Logo 1 preview" style="display:none;max-width:110px;max-height:85px;object-fit:contain;margin-top:8px">
+                <button type="button" class="action secondary" id="certificateLogoRemove1" style="display:none">REMOVE LOGO 1</button>
+            </div>
+            <div>
+                <label for="certificateLogo2">Logo 2 (school / partner)</label>
+                <input type="file" id="certificateLogo2" accept="image/png,image/jpeg,image/webp">
+                <img id="certificateLogoPreview2" alt="Logo 2 preview" style="display:none;max-width:110px;max-height:85px;object-fit:contain;margin-top:8px">
+                <button type="button" class="action secondary" id="certificateLogoRemove2" style="display:none">REMOVE LOGO 2</button>
+            </div>
+        </div>
+        <p class="muted">Upload up to two logos (PNG, JPG, or WEBP; maximum 2 MB each). Logos are saved in this browser for your teacher account and appear on every certificate.</p>
         <div class="grid-two">
             <div><label for="certificateSchool">School name</label><input id="certificateSchool" maxlength="160" placeholder="School name"></div>
             <div><label for="certificateHeaderLine1">School / division heading (optional)</label><input id="certificateHeaderLine1" maxlength="160" placeholder="e.g. Schools Division of ..."></div>
@@ -3680,6 +3695,47 @@ qbResetForm(); qbRender();
 (function initRecognitionCertificates() {
     const $ = id => document.getElementById(id);
     const fields = ["certificateSchool","certificateHeaderLine1","certificateHeaderLine2","certificateAward","certificateGrade","certificateSection","certificateSchoolYear","certificateDate","certificateSignatory","certificateDesignation","certificateClassAdviser","certificateClassAdviserDesignation","certificateMessage"];
+    const logoKey = index => key() + ":logo" + index;
+    const logos = {1:"",2:""};
+    function renderLogo(index) {
+        const preview = $("certificateLogoPreview" + index);
+        const remove = $("certificateLogoRemove" + index);
+        preview.src = logos[index] || "";
+        preview.style.display = logos[index] ? "block" : "none";
+        remove.style.display = logos[index] ? "inline-block" : "none";
+    }
+    [1,2].forEach(index => {
+        try { logos[index] = localStorage.getItem(logoKey(index)) || ""; } catch {}
+        renderLogo(index);
+        $("certificateLogo" + index).addEventListener("change", event => {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
+                $("certificateStatus").textContent = "Please upload a PNG, JPG, or WEBP logo.";
+                event.target.value = ""; return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                $("certificateStatus").textContent = "Each logo must be 2 MB or smaller.";
+                event.target.value = ""; return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                logos[index] = String(reader.result || "");
+                try { localStorage.setItem(logoKey(index), logos[index]); }
+                catch { logos[index] = ""; $("certificateStatus").textContent = "Could not save this logo. Try a smaller image."; }
+                renderLogo(index);
+                $("certificateStatus").textContent = logos[index] ? "Logo " + index + " saved for your certificates." : "Logo could not be saved.";
+            };
+            reader.readAsDataURL(file);
+        });
+        $("certificateLogoRemove" + index).addEventListener("click", () => {
+            logos[index] = "";
+            try { localStorage.removeItem(logoKey(index)); } catch {}
+            $("certificateLogo" + index).value = "";
+            renderLogo(index);
+            $("certificateStatus").textContent = "Logo " + index + " removed.";
+        });
+    });
     const selectedManual = new Set();
     const key = () => "teachwiseCertificates:" + (typeof teachwiseUserScope === "function" ? teachwiseUserScope() : "local");
     const escapeHtml = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -3743,7 +3799,7 @@ qbResetForm(); qbRender();
         const date=val("certificateDate") ? new Date(val("certificateDate")+"T00:00:00").toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}) : "";
         const grade=val("certificateGrade")||recipient.grade;
         const section=val("certificateSection")||recipient.section;
-        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-topline">✦  TEACHWISE • RECOGNITION SERIES  ✦</div><div class="recognition-header"><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div><div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage"))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
+        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-topline">✦  TEACHWISE • RECOGNITION SERIES  ✦</div><div class="recognition-logo-row">'+[1,2].map(index=>logos[index]?'<img class="recognition-logo" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">':'').join("")+'</div><div class="recognition-header"><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div><div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage"))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
     }
     function preview() {
         const recipients=selectedRecipients();
@@ -3761,7 +3817,7 @@ qbResetForm(); qbRender();
         const win=window.open("","_blank");
         if(!win){$("certificateStatus").textContent="Allow pop-ups for TEACHWISE to print certificates.";return;}
         win.document.open();
-        win.document.write('<!doctype html><html><head><title>Certificates of Recognition</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#27364a;margin:0}.recognition-certificate{width:100%;height:190mm;page-break-after:always;padding:6mm;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;color:#27364a}.recognition-frame{height:100%;padding:10mm 14mm 7mm;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}.recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}.recognition-topline,.recognition-bottomline{font:700 9px Arial;letter-spacing:3px;color:#916b25}.recognition-header{margin:10px 0 2px;line-height:1.4}.recognition-school{font:bold 20px Georgia;color:#173b64;text-transform:uppercase;letter-spacing:1px}.recognition-headerline{font:11px Arial;color:#526173}.recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}.recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}.recognition-kicker{font:30px Georgia;color:#153d68;letter-spacing:2px;text-transform:uppercase}.recognition-subtitle{font:700 16px Arial;letter-spacing:5px;color:#a27725;margin:1px 0 12px}.recognition-award{font:14px Georgia;color:#3d4b5d;margin:7px}.recognition-student{font:bold 30px Georgia;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}.recognition-title{font:bold 20px Georgia;color:#9a7023;margin:5px}.recognition-message{font:13px Georgia;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-meta,.recognition-date{font:11px Arial;margin:5px;color:#4c5867}.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial;color:#27364a}.recognition-signature span{font-weight:400;margin-top:4px}.recognition-bottomline{margin-top:20px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
+        win.document.write('<!doctype html><html><head><title>Certificates of Recognition</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#27364a;margin:0}.recognition-certificate{width:100%;height:190mm;page-break-after:always;padding:6mm;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;color:#27364a}.recognition-frame{height:100%;padding:10mm 14mm 7mm;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}.recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}.recognition-topline,.recognition-bottomline{font:700 9px Arial;letter-spacing:3px;color:#916b25}.recognition-logo-row{width:100%;display:flex;align-items:center;justify-content:center;gap:28px;margin:5px 0}.recognition-logo{width:68px;height:68px;object-fit:contain}.recognition-header{margin:7px 0 2px;line-height:1.4}.recognition-school{font:bold 20px Georgia;color:#173b64;text-transform:uppercase;letter-spacing:1px}.recognition-headerline{font:11px Arial;color:#526173}.recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}.recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}.recognition-kicker{font:30px Georgia;color:#153d68;letter-spacing:2px;text-transform:uppercase}.recognition-subtitle{font:700 16px Arial;letter-spacing:5px;color:#a27725;margin:1px 0 12px}.recognition-award{font:14px Georgia;color:#3d4b5d;margin:7px}.recognition-student{font:bold 30px Georgia;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}.recognition-title{font:bold 20px Georgia;color:#9a7023;margin:5px}.recognition-message{font:13px Georgia;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-meta,.recognition-date{font:11px Arial;margin:5px;color:#4c5867}.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial;color:#27364a}.recognition-signature span{font-weight:400;margin-top:4px}.recognition-bottomline{margin-top:20px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
         win.document.close(); win.focus(); setTimeout(()=>win.print(),350);
     });
     renderRosterChoices(); renderManualChoices(); updateRecipientStatus();
