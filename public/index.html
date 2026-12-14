@@ -3975,7 +3975,7 @@ qbResetForm(); qbRender();
         label.textContent=track.value==="Junior High School"?"Junior High School Specialization":"Strand / Specialization";
         select.replaceChildren();
         const options=shsStrands[track.value]||[];
-        const placeholder=document.createElement("option"); placeholder.value=""; placeholder.textContent=track.value?"Select strand / specialization":"Select level / track first"; select.appendChild(placeholder);
+        const placeholder=document.createElement("option"); placeholder.value=""; placeholder.textContent=track.value==="Junior High School"?"Select Junior High School specialization":(track.value?"Select strand / specialization":"Select level / track first"); select.appendChild(placeholder);
         options.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;select.appendChild(option);});
         if(options.includes(previous)) select.value=previous;
     }
