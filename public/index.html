@@ -4020,7 +4020,7 @@ qbResetForm(); qbRender();
         const headerLength=Math.max(val("certificateHeaderLine1").length,val("certificateHeaderLine2").length,val("certificateSchool").length);
         const logoSize=headerLength>58?42:(headerLength>36?52:(logoCount>1?60:76));
         const govHeading=(val("certificateGovHeading")||"Republic of the Philippines • Department of Education").split(" • ");
-        const specializationIsAward=certificateAwardOptions.includes(strand);
+        const specializationIsAward=track==="Junior High School"&&certificateAwardOptions.includes(strand);
         const effectiveAward=specializationIsAward?strand:val("certificateAward");
         const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):""].filter(Boolean);
         const studentContext="As a "+contextParts.join(", ")+", you have demonstrated dedication and commendable scholastic performance.";
@@ -4063,7 +4063,7 @@ qbResetForm(); qbRender();
         recipients.forEach(recipient=>{
             const match=records.find(record=>String(record.recipient?.name||"").trim().toLowerCase()===recipient.name.trim().toLowerCase()&&String(record.details?.certificateAward||"")===String(details.certificateAward||"")&&String(record.details?.certificateSchoolYear||"")===String(details.certificateSchoolYear||"")&&String(record.details?.certificateDate||"")===String(issuedDate||""));
             if(match){created.push(match);return;}
-            const recipientAward=certificateAwardOptions.includes(recipient.strand)?recipient.strand:"";
+            const recipientAward=recipient.track==="Junior High School"&&certificateAwardOptions.includes(recipient.strand)?recipient.strand:"";
             const recordDetails={...details};
             if(recipientAward){
                 recordDetails.certificateAward=recipientAward;
