@@ -3728,6 +3728,45 @@ qbResetForm(); qbRender();
     const registryKey = () => key() + ":registry";
     const logos = {1:"",2:""};
     let logosProcessing = 0;
+    const logoDbPromise = new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) { reject(new Error("IndexedDB unavailable")); return; }
+        const request = indexedDB.open("teachwise-certificate-assets", 1);
+        request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains("logos")) request.result.createObjectStore("logos"); };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Could not open logo storage"));
+    });
+    async function storeLogo(index, dataUrl) {
+        const db = await logoDbPromise;
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction("logos", "readwrite");
+            tx.objectStore("logos").put(dataUrl, logoKey(index));
+            tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+        });
+        try { localStorage.removeItem(logoKey(index)); } catch {}
+    }
+    async function readLogo(index) {
+        try {
+            const db = await logoDbPromise;
+            const saved = await new Promise((resolve, reject) => {
+                const request = db.transaction("logos", "readonly").objectStore("logos").get(logoKey(index));
+                request.onsuccess = () => resolve(request.result || "");
+                request.onerror = () => reject(request.error);
+            });
+            if (saved) return saved;
+        } catch (error) { console.warn("TEACHWISE logo storage:", error); }
+        try { return localStorage.getItem(logoKey(index)) || ""; } catch { return ""; }
+    }
+    async function deleteLogo(index) {
+        try {
+            const db = await logoDbPromise;
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction("logos", "readwrite");
+                tx.objectStore("logos").delete(logoKey(index));
+                tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+            });
+        } catch {}
+        try { localStorage.removeItem(logoKey(index)); } catch {}
+    }
     function renderLogo(index) {
         const preview = $("certificateLogoPreview" + index);
         const remove = $("certificateLogoRemove" + index);
@@ -3736,7 +3775,9 @@ qbResetForm(); qbRender();
         remove.style.display = logos[index] ? "inline-block" : "none";
     }
     [1,2].forEach(index => {
-        try { logos[index] = localStorage.getItem(logoKey(index)) || ""; } catch {}
+        logosProcessing++;
+        readLogo(index).then(savedLogo => { logos[index] = savedLogo; renderLogo(index); })
+            .finally(() => { logosProcessing = Math.max(0, logosProcessing - 1); });
         renderLogo(index);
         $("certificateLogo" + index).addEventListener("change", event => {
             const file = event.target.files && event.target.files[0];
@@ -3771,17 +3812,17 @@ qbResetForm(); qbRender();
                     const reader = new FileReader();
                     reader.onload = () => {
                         logos[index] = String(reader.result || "");
-                        try {
-                            localStorage.setItem(logoKey(index), logos[index]);
+                        storeLogo(index, logos[index]).then(() => {
                             renderLogo(index);
                             $("certificateStatus").textContent = "Logo " + index + " is ready and saved.";
-                        } catch {
-                            logos[index] = "";
-                            $("certificateStatus").textContent = "The logo is too large to save in this browser. Please use a smaller image.";
-                        } finally {
+                        }).catch(error => {
+                            console.error("TEACHWISE logo storage:", error);
+                            renderLogo(index);
+                            $("certificateStatus").textContent = "Logo is ready for this session, but browser storage is unavailable. Keep this tab open to use it.";
+                        }).finally(() => {
                             input.disabled = false;
                             logosProcessing = Math.max(0, logosProcessing - 1);
-                        }
+                        });
                     };
                     reader.onerror = () => {
                         $("certificateStatus").textContent = "Could not prepare the transparent logo. Please try again.";
@@ -3795,10 +3836,17 @@ qbResetForm(); qbRender();
                     const fallbackReader = new FileReader();
                     fallbackReader.onload = () => {
                         logos[index] = String(fallbackReader.result || "");
-                        try { localStorage.setItem(logoKey(index), logos[index]); renderLogo(index); }
-                        catch { logos[index] = ""; $("certificateStatus").textContent = "The original logo is too large to save. Please use a smaller image."; }
-                        input.disabled = false;
-                        logosProcessing = Math.max(0, logosProcessing - 1);
+                        storeLogo(index, logos[index]).then(() => {
+                            renderLogo(index);
+                            $("certificateStatus").textContent = "Original logo saved and ready to use.";
+                        }).catch(storageError => {
+                            console.error("TEACHWISE original logo storage:", storageError);
+                            renderLogo(index);
+                            $("certificateStatus").textContent = "Original logo is ready for this session, but browser storage is unavailable.";
+                        }).finally(() => {
+                            input.disabled = false;
+                            logosProcessing = Math.max(0, logosProcessing - 1);
+                        });
                     };
                     fallbackReader.onerror = () => {
                         input.disabled = false;
@@ -3811,7 +3859,7 @@ qbResetForm(); qbRender();
         });
         $("certificateLogoRemove" + index).addEventListener("click", () => {
             logos[index] = "";
-            try { localStorage.removeItem(logoKey(index)); } catch {}
+            deleteLogo(index);
             $("certificateLogo" + index).value = "";
             renderLogo(index);
             $("certificateStatus").textContent = "Logo " + index + " removed.";
