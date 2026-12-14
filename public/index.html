@@ -1372,8 +1372,8 @@ header { position:relative; padding-right:190px; }
             <div id="certificateSubjectWrap" style="display:none"><label for="certificateSubjectName">Subject name (for Best in Subject)</label><input id="certificateSubjectName" maxlength="100" placeholder="e.g. Mathematics, English, Science"></div>
             <div><label for="certificateGrade">Grade level</label><input id="certificateGrade" maxlength="50" placeholder="e.g. Grade 10"></div>
             <div><label for="certificateSection">Section</label><input id="certificateSection" maxlength="80" placeholder="e.g. Rizal"></div>
-            <div><label for="certificateTrack">Senior High School Track</label><select id="certificateTrack"><option value="">Not applicable</option><option value="Academics">Academics</option><option value="TechPro">TechPro</option></select></div>
-            <div><label for="certificateStrand">Strand / Specialization</label><select id="certificateStrand"><option value="">Select track first</option></select></div>
+            <div><label for="certificateTrack">School Level / Track</label><select id="certificateTrack"><option value="">Not applicable</option><option value="Junior High School">Junior High School</option><option value="Academics">Academics</option><option value="TechPro">TechPro</option></select></div>
+            <div><label id="certificateStrandLabel" for="certificateStrand">Strand / Specialization</label><select id="certificateStrand"><option value="">Select level / track first</option></select></div>
             <div><label for="certificateSchoolYear">School year</label><input id="certificateSchoolYear" maxlength="30" placeholder="e.g. 2026–2027"></div>
             <div><label for="certificateAverage">General average (optional)</label><input id="certificateAverage" maxlength="20" placeholder="e.g. 95.000"></div>
             <div><label for="certificatePeriod">Quarter / grading period (optional)</label><input id="certificatePeriod" maxlength="50" placeholder="e.g. Second Quarter"></div>
@@ -1411,7 +1411,7 @@ header { position:relative; padding-right:190px; }
         <p id="certificateRegistryStatus" class="muted" role="status" aria-live="polite"></p>
     </div>
 </section>
-<section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. For Grade 11–12 learners, include optional “Senior High School Track” and “Strand / Specialization” columns. Academics options: “Engineering, Computer Science, Architecture, and Automotive Mechanics” or “Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)”. TechPro option: “TechPro”. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>SHS Track</th><th>Strand / Specialization</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
+<section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. For learners, include optional “School Level / Track” and “Strand / Specialization” columns. Junior High School specialization options include: “Engineering, Computer Science, Architecture, and Automotive Mechanics” or “Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)”. TechPro option: “TechPro”. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>School Level / Track</th><th>Strand / Specialization</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
 <!-- LEARNING ANALYTICS: reads saved assessment history only; does not change grading -->
 <section id="learningAnalyticsPage" class="page">
     <h2>Learning Analytics</h2>
@@ -3299,7 +3299,7 @@ document.getElementById("importRosterButton").addEventListener("click", async ()
     } catch (error) { status.textContent = error.message; }
 });
 document.getElementById("downloadRosterTemplateButton").addEventListener("click", () => {
-    const csv = "Student Name,Grade Level,Section,Senior High School Track,Strand / Specialization,Student ID\r\nJuan Dela Cruz,Grade 11,Section A,Academics,Computer Science,000000000001\r\n";
+    const csv = "Student Name,Grade Level,Section,School Level / Track,Strand / Specialization,Student ID\r\nJuan Dela Cruz,Grade 10,Section A,Junior High School,Science,000000000001\r\nMaria Santos,Grade 11,Section B,Academics,Computer Science,000000000002\r\n";
     const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = "student-roster-template.csv"; a.click(); URL.revokeObjectURL(url);
 });
@@ -3962,7 +3962,7 @@ qbResetForm(); qbRender();
         selectedManual.add("manual:"+name); input.value=""; renderManualChoices(); updateRecipientStatus();
     });
     $("certificateManualName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("certificateAddRecipient").click();}});
-    const shsStrands = { Academics: ["Engineering, Computer Science, Architecture, and Automotive Mechanics","Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)"], TechPro: ["TechPro"] };
+    const shsStrands = { "Junior High School": ["Science","Mathematics","English","Filipino","Araling Panlipunan","MAPEH","Technology and Livelihood Education (TLE)","ICT","Sports","Arts","Other / School-defined Specialization"], Academics: ["Engineering, Computer Science, Architecture, and Automotive Mechanics","Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)"], TechPro: ["TechPro"] };
     function updateBestSubjectField() {
         const isBest = $("certificateAward").value === "Best in Subject";
         $("certificateSubjectWrap").style.display = isBest ? "block" : "none";
@@ -3970,10 +3970,11 @@ qbResetForm(); qbRender();
     }
     $("certificateAward").addEventListener("change", () => { updateBestSubjectField(); updateCitationForAward(false); saveConfig(); });
     function updateCertificateStrands(preserveValue) {
-        const select=$("certificateStrand"), track=$("certificateTrack"), previous=preserveValue?(select.value||saved.certificateStrand||""):"";
+        const select=$("certificateStrand"), track=$("certificateTrack"), label=$("certificateStrandLabel"), previous=preserveValue?(select.value||saved.certificateStrand||""):"";
+        label.textContent=track.value==="Junior High School"?"Junior High School Specialization":"Strand / Specialization";
         select.replaceChildren();
         const options=shsStrands[track.value]||[];
-        const placeholder=document.createElement("option"); placeholder.value=""; placeholder.textContent=track.value?"Select strand / specialization":"Select track first"; select.appendChild(placeholder);
+        const placeholder=document.createElement("option"); placeholder.value=""; placeholder.textContent=track.value?"Select strand / specialization":"Select level / track first"; select.appendChild(placeholder);
         options.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;select.appendChild(option);});
         if(options.includes(previous)) select.value=previous;
     }
@@ -3991,7 +3992,7 @@ qbResetForm(); qbRender();
         const headerLength=Math.max(val("certificateHeaderLine1").length,val("certificateHeaderLine2").length,val("certificateSchool").length);
         const logoSize=headerLength>58?42:(headerLength>36?52:(logoCount>1?60:76));
         const govHeading=(val("certificateGovHeading")||"Republic of the Philippines • Department of Education").split(" • ");
-        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?("in the "+track+" track"):"",strand?("specializing in "+strand):""].filter(Boolean);
+        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):"",strand?(track==="Junior High School"?"with a focus on "+strand:"specializing in "+strand):""].filter(Boolean);
         const studentContext="As a "+contextParts.join(", ")+", you have demonstrated dedication and commendable scholastic performance.";
         const awardLabel = val("certificateAward") === "Best in Subject"
             ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
