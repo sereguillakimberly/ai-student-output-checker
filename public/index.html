@@ -882,6 +882,7 @@ header { position:relative; padding-right:190px; }
     <button data-page="questionBankPage">🗂️ Question Bank & Exam Builder</button>
     <button data-page="teacherProfilePage">👤 Teacher Profile</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
+    <button data-page="certificatePage">🏅 Certificates of Recognition</button>
 </nav>
 
 <main>
@@ -1302,6 +1303,45 @@ header { position:relative; padding-right:190px; }
 </section>
 
 <section id="reportsPage" class="page"><h2>Custom Assessment Reports</h2><div class="card no-print"><div class="grid-two"><div><label>School</label><input id="reportSchool"></div><div><label>Teacher</label><input id="reportTeacher"></div><div><label>Subject</label><input id="reportSubject"></div><div><label>Grade Level</label><input id="reportGrade"></div><div><label>From</label><input id="reportFrom" type="date"></div><div><label>To</label><input id="reportTo" type="date"></div></div><button type="button" class="action" id="runReportButton">GENERATE REPORT</button><button type="button" class="action secondary" id="exportReportButton">EXPORT CSV</button><button type="button" class="action secondary" id="printReportSummaryButton">PRINT REPORT</button></div><div class="card" id="reportPrintArea"><h3>Assessment Summary</h3><p id="reportMeta"></p><div class="stats"><div class="card"><div class="muted">Assessments</div><div class="stat-number" id="reportCount">0</div></div><div class="card"><div class="muted">Average Score</div><div class="stat-number" id="reportAverage">0%</div></div><div class="card"><div class="muted">Highest Score</div><div class="stat-number" id="reportHighest">0%</div></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>School</th><th>Teacher</th><th>Student</th><th>Grade</th><th>Subject</th><th>Category</th><th>Score</th></tr></thead><tbody id="reportTable"></tbody></table></div></div></section>
+<section id="certificatePage" class="page">
+    <h2>Certificates of Recognition</h2>
+    <p class="muted">Create certificates for students you personally select. TEACHWISE will not automatically rank students or choose recipients.</p>
+    <div class="card">
+        <h3>1. Select certificate recipients</h3>
+        <p class="muted">Choose students from your roster, or add names manually below. You may select multiple recipients.</p>
+        <div id="certificateRosterList" class="grid-two"></div>
+        <div class="grid-two" style="margin-top:12px">
+            <div><label for="certificateManualName">Add recipient name</label><input id="certificateManualName" maxlength="140" placeholder="Enter student's full name"></div>
+            <div style="align-self:end"><button type="button" class="action secondary" id="certificateAddRecipient">ADD RECIPIENT</button></div>
+        </div>
+        <div id="certificateManualList" style="margin-top:10px"></div>
+        <p id="certificateRecipientStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card">
+        <h3>2. Certificate details</h3>
+        <div class="grid-two">
+            <div><label for="certificateSchool">School name</label><input id="certificateSchool" maxlength="160" placeholder="School name"></div>
+            <div><label for="certificateAward">Award / Recognition</label><select id="certificateAward"><option>Academic Excellence</option><option>Outstanding Performance</option><option>Most Improved Student</option><option>Best in Subject</option><option>Leadership Award</option><option>Perfect Attendance</option><option>Special Recognition</option><option>Certificate of Recognition</option></select></div>
+            <div><label for="certificateGrade">Grade level</label><input id="certificateGrade" maxlength="50" placeholder="e.g. Grade 10"></div>
+            <div><label for="certificateSection">Section</label><input id="certificateSection" maxlength="80" placeholder="e.g. Rizal"></div>
+            <div><label for="certificateSchoolYear">School year</label><input id="certificateSchoolYear" maxlength="30" placeholder="e.g. 2026–2027"></div>
+            <div><label for="certificateDate">Date of recognition</label><input id="certificateDate" type="date"></div>
+            <div><label for="certificateSignatory">Signatory name</label><input id="certificateSignatory" maxlength="120" placeholder="Teacher / School Head"></div>
+            <div><label for="certificateDesignation">Signatory designation</label><input id="certificateDesignation" maxlength="100" placeholder="e.g. Class Adviser"></div>
+        </div>
+        <label for="certificateMessage">Recognition message</label>
+        <textarea id="certificateMessage" rows="3" maxlength="500">In recognition of outstanding achievement, dedication, and commendable performance.</textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+            <button type="button" class="action" id="certificatePreviewButton">PREVIEW CERTIFICATES</button>
+            <button type="button" class="action secondary" id="certificatePrintButton">PRINT / SAVE AS PDF</button>
+        </div>
+        <p id="certificateStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div id="certificatePreviewArea" class="card" style="display:none">
+        <h3>Certificate preview</h3>
+        <div id="certificatePreviewList"></div>
+    </div>
+</section>
 <section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
 <!-- LEARNING ANALYTICS: reads saved assessment history only; does not change grading -->
 <section id="learningAnalyticsPage" class="page">
@@ -3606,6 +3646,98 @@ document.getElementById("runPlagiarismCheck").addEventListener("click", async ()
 
 qbResetForm(); qbRender();
 
+
+/* CERTIFICATES OF RECOGNITION — independent, manually selected recipients; does not modify assessment records. */
+(function initRecognitionCertificates() {
+    const $ = id => document.getElementById(id);
+    const fields = ["certificateSchool","certificateAward","certificateGrade","certificateSection","certificateSchoolYear","certificateDate","certificateSignatory","certificateDesignation","certificateMessage"];
+    const selectedManual = new Set();
+    const key = () => "teachwiseCertificates:" + (typeof teachwiseUserScope === "function" ? teachwiseUserScope() : "local");
+    const escapeHtml = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    function readConfig() {
+        try { return JSON.parse(localStorage.getItem(key()) || "{}") || {}; } catch { return {}; }
+    }
+    function saveConfig() {
+        const data = {};
+        fields.forEach(id => { data[id] = $(id).value; });
+        try { localStorage.setItem(key(), JSON.stringify(data)); } catch {}
+    }
+    const saved = readConfig();
+    fields.forEach(id => { if (saved[id] && $(id)) $(id).value = saved[id]; });
+    if (!$("certificateDate").value) $("certificateDate").value = new Date().toISOString().slice(0,10);
+    function getRosterSafe() {
+        try { const data=JSON.parse(localStorage.getItem("studentRoster") || "[]"); return Array.isArray(data)?data:[]; } catch { return []; }
+    }
+    function renderRosterChoices() {
+        const host=$("certificateRosterList"); host.replaceChildren();
+        const roster=getRosterSafe();
+        if (!roster.length) { const note=document.createElement("p"); note.className="muted"; note.textContent="No imported roster found. You can add recipients manually below."; host.appendChild(note); return; }
+        roster.forEach((student,index) => {
+            const label=document.createElement("label");
+            label.style.cssText="display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--border);border-radius:8px";
+            const cb=document.createElement("input"); cb.type="checkbox"; cb.className="certificate-roster-choice"; cb.value=String(index);
+            cb.checked=selectedManual.has("roster:"+index);
+            cb.addEventListener("change",()=>{ const k="roster:"+index; cb.checked?selectedManual.add(k):selectedManual.delete(k); updateRecipientStatus(); });
+            const span=document.createElement("span"); span.textContent=student.name || "Unnamed student";
+            label.append(cb,span); host.appendChild(label);
+        });
+    }
+    function renderManualChoices() {
+        const host=$("certificateManualList"); host.replaceChildren();
+        Array.from(selectedManual).filter(k=>k.startsWith("manual:")).forEach(k=>{
+            const name=k.slice(7), row=document.createElement("div");
+            row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)";
+            const label=document.createElement("span"); label.textContent=name;
+            const remove=document.createElement("button"); remove.type="button"; remove.className="action secondary"; remove.textContent="REMOVE";
+            remove.addEventListener("click",()=>{selectedManual.delete(k);renderManualChoices();updateRecipientStatus();});
+            row.append(label,remove);host.appendChild(row);
+        });
+    }
+    function selectedRecipients() {
+        const roster=getRosterSafe(), result=[];
+        selectedManual.forEach(k=>{
+            if(k.startsWith("roster:")) { const st=roster[Number(k.slice(7))]; if(st && st.name) result.push({name:st.name,grade:st.grade||"",section:st.section||""}); }
+            else if(k.startsWith("manual:")) result.push({name:k.slice(7),grade:"",section:""});
+        });
+        const seen=new Set(); return result.filter(r=>{const n=r.name.trim().toLowerCase();if(!n||seen.has(n))return false;seen.add(n);return true;});
+    }
+    function updateRecipientStatus() { $("certificateRecipientStatus").textContent=selectedRecipients().length+" recipient(s) selected."; }
+    $("certificateAddRecipient").addEventListener("click",()=>{
+        const input=$("certificateManualName"), name=input.value.trim();
+        if(!name){$("certificateRecipientStatus").textContent="Enter a student's name first.";return;}
+        selectedManual.add("manual:"+name); input.value=""; renderManualChoices(); updateRecipientStatus();
+    });
+    $("certificateManualName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("certificateAddRecipient").click();}});
+    fields.forEach(id=>$(id).addEventListener("input",saveConfig));
+    function certificateMarkup(recipient) {
+        const val=id=>$(id).value.trim();
+        const date=val("certificateDate") ? new Date(val("certificateDate")+"T00:00:00").toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}) : "";
+        const grade=val("certificateGrade")||recipient.grade;
+        const section=val("certificateSection")||recipient.section;
+        return '<article class="recognition-certificate"><div class="recognition-inner"><div class="recognition-kicker">CERTIFICATE OF RECOGNITION</div><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-rule"></div><div class="recognition-award">This certificate is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-award">For</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage"))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join(" · "))+'</p><p class="recognition-date">Given this '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div></div></div></article>';
+    }
+    function preview() {
+        const recipients=selectedRecipients();
+        if(!recipients.length){$("certificateStatus").textContent="Select or add at least one recipient.";return false;}
+        saveConfig();
+        $("certificatePreviewList").innerHTML=recipients.map(certificateMarkup).join("");
+        $("certificatePreviewArea").style.display="block";
+        $("certificateStatus").textContent="Preview created for "+recipients.length+" recipient(s).";
+        return true;
+    }
+    $("certificatePreviewButton").addEventListener("click",preview);
+    $("certificatePrintButton").addEventListener("click",()=>{
+        if(!preview())return;
+        const markup=$("certificatePreviewList").innerHTML;
+        const win=window.open("","_blank");
+        if(!win){$("certificateStatus").textContent="Allow pop-ups for TEACHWISE to print certificates.";return;}
+        win.document.open();
+        win.document.write('<!doctype html><html><head><title>Certificates of Recognition</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#30233f;margin:0}.recognition-certificate{width:100%;height:185mm;page-break-after:always;display:flex;align-items:center;justify-content:center;padding:8mm}.recognition-inner{border:8px double #8d68a8;width:100%;height:100%;padding:14mm;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}.recognition-kicker{font: bold 17pt Arial;letter-spacing:4px;color:#76508f}.recognition-school{font: bold 16pt Arial;margin-top:8px}.recognition-rule{width:70%;border-top:2px solid #c7a5d7;margin:15px auto}.recognition-award{font:13pt Arial;margin:8px}.recognition-student{font:bold 30pt Georgia;color:#684282;border-bottom:1px solid #b89acb;padding:8px 25px;margin:8px 0}.recognition-title{font:bold 22pt Arial;color:#76508f;margin:8px}.recognition-message{font:13pt Arial;max-width:80%;line-height:1.5}.recognition-meta,.recognition-date{font:11pt Arial;margin:7px}.recognition-signature{width:100%;display:flex;justify-content:flex-end;margin-top:18px}.recognition-signature div{width:32%;border-top:1px solid #555;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:11pt Arial}.recognition-signature span{margin-top:4px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
+        win.document.close(); win.focus(); setTimeout(()=>win.print(),350);
+    });
+    renderRosterChoices(); renderManualChoices(); updateRecipientStatus();
+    document.querySelectorAll('.sidebar button[data-page="certificatePage"]').forEach(btn=>btn.addEventListener("click",renderRosterChoices));
+})();
 </script>
 
 </body>
