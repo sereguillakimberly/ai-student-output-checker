@@ -4023,7 +4023,7 @@ qbResetForm(); qbRender();
         const specializationIsAward=track==="Junior High School"&&certificateAwardOptions.includes(strand);
         const effectiveAward=specializationIsAward?strand:val("certificateAward");
         const shsSpecialization=track!=="Junior High School"&&strand
-            ? "with a specialization in "+strand.replace(/^Specialized in\\s+/i,"")
+            ? "with a specialization in "+strand.replace(/^Specialized in /i,"")
             : "";
         const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):"",shsSpecialization].filter(Boolean);
         const studentContext="As a "+contextParts.join(", ")+", you have demonstrated dedication and commendable scholastic performance.";
