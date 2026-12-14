@@ -3727,6 +3727,7 @@ qbResetForm(); qbRender();
     const logoKey = index => key() + ":logo" + index;
     const registryKey = () => key() + ":registry";
     const logos = {1:"",2:""};
+    let logosProcessing = 0;
     function renderLogo(index) {
         const preview = $("certificateLogoPreview" + index);
         const remove = $("certificateLogoRemove" + index);
@@ -3751,6 +3752,7 @@ qbResetForm(); qbRender();
             (async () => {
                 const input = event.target;
                 input.disabled = true;
+                logosProcessing++;
                 $("certificateStatus").textContent = "Preparing AI background removal for Logo " + index + "...";
                 try {
                     if (!window.teachwiseBgRemovalLoader) {
@@ -3772,23 +3774,38 @@ qbResetForm(); qbRender();
                         try {
                             localStorage.setItem(logoKey(index), logos[index]);
                             renderLogo(index);
-                            $("certificateStatus").textContent = "Logo " + index + " background removed and transparent logo saved.";
+                            $("certificateStatus").textContent = "Logo " + index + " is ready and saved.";
                         } catch {
                             logos[index] = "";
-                            $("certificateStatus").textContent = "Background removed, but this logo is too large to save in this browser. Try a smaller image.";
+                            $("certificateStatus").textContent = "The logo is too large to save in this browser. Please use a smaller image.";
                         } finally {
                             input.disabled = false;
+                            logosProcessing = Math.max(0, logosProcessing - 1);
                         }
                     };
                     reader.onerror = () => {
                         $("certificateStatus").textContent = "Could not prepare the transparent logo. Please try again.";
                         input.disabled = false;
+                        logosProcessing = Math.max(0, logosProcessing - 1);
                     };
                     reader.readAsDataURL(transparentBlob);
                 } catch (error) {
                     console.error("TEACHWISE logo background removal:", error);
-                    $("certificateStatus").textContent = "Automatic background removal failed. Check your internet connection and try a clear logo image again.";
-                    input.disabled = false;
+                    $("certificateStatus").textContent = "Automatic background removal failed. The original logo will be used instead.";
+                    const fallbackReader = new FileReader();
+                    fallbackReader.onload = () => {
+                        logos[index] = String(fallbackReader.result || "");
+                        try { localStorage.setItem(logoKey(index), logos[index]); renderLogo(index); }
+                        catch { logos[index] = ""; $("certificateStatus").textContent = "The original logo is too large to save. Please use a smaller image."; }
+                        input.disabled = false;
+                        logosProcessing = Math.max(0, logosProcessing - 1);
+                    };
+                    fallbackReader.onerror = () => {
+                        input.disabled = false;
+                        logosProcessing = Math.max(0, logosProcessing - 1);
+                        $("certificateStatus").textContent = "Could not read the logo file. Please try again.";
+                    };
+                    fallbackReader.readAsDataURL(file);
                 }
             })();
         });
@@ -3935,7 +3952,15 @@ qbResetForm(); qbRender();
         win.document.open();
         const pdfTitle="TEACHWISE Certificates of Recognition";
         win.document.write('<!doctype html><html><head><title>'+pdfTitle+'</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#27364a;margin:0}.recognition-certificate{width:100%;height:190mm;page-break-after:always;padding:6mm;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;color:#27364a}.recognition-frame{height:100%;padding:10mm 14mm 7mm;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}.recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}.recognition-topline,.recognition-bottomline{font:700 9px Arial;letter-spacing:3px;color:#916b25}.recognition-logo-row{width:100%;display:flex;align-items:center;justify-content:center;gap:28px;margin:5px 0}.recognition-logo{width:68px;height:68px;object-fit:contain}.recognition-header{width:100%;margin:5px 0 2px;line-height:1.3}.recognition-gov-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:1px}.recognition-department-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:3px}.recognition-division{font:italic 12px Georgia,serif;color:#40566f;margin-bottom:2px}.recognition-school{font:bold 19px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:.7px;margin:2px 0}.recognition-address{font:italic 10px Arial,sans-serif;color:#526173;margin-top:2px}.recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}.recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}.recognition-kicker{font:30px Georgia;color:#153d68;letter-spacing:2px;text-transform:uppercase}.recognition-subtitle{font:700 16px Arial;letter-spacing:5px;color:#a27725;margin:1px 0 12px}.recognition-award{font:14px Georgia;color:#3d4b5d;margin:7px}.recognition-student{font:bold 30px Georgia;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}.recognition-title{font:bold 20px Georgia;color:#9a7023;margin:5px}.recognition-message{font:13px Georgia;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-meta{font:12px Georgia,serif;max-width:86%;line-height:1.45;margin:7px auto;color:#4c5867;text-align:center}.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial;color:#27364a}.recognition-signature span{font-weight:400;margin-top:4px}.recognition-number{font:10px Arial,sans-serif;color:#6b5428;margin-top:7px;letter-spacing:.4px}.recognition-bottomline{margin-top:20px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
-        win.document.close();win.focus();setTimeout(()=>win.print(),350);
+        win.document.close();
+        const printWhenReady = () => {
+            const images = Array.from(win.document.images);
+            Promise.all(images.map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
+                img.onload = resolve; img.onerror = resolve; setTimeout(resolve, 5000);
+            }))).then(() => { try { win.focus(); win.print(); } catch (error) { console.error("Certificate print failed:", error); } });
+        };
+        if (win.document.readyState === "complete") printWhenReady();
+        else win.addEventListener("load", printWhenReady, { once: true });
         const action=actionLabel||(isReprint?"Reprint":"Download");
         $("certificateStatus").textContent=action+" window opened for "+records.length+" certificate(s). Choose “Save as PDF” as the printer/destination to create the PDF file.";
     }
@@ -3945,6 +3970,7 @@ qbResetForm(); qbRender();
         printRecords(records.slice().reverse(),true,"Download");
     });
     function preview() {
+        if (logosProcessing) { $("certificateStatus").textContent = "Please wait until logo processing is complete before previewing."; return; }
         const recipients=selectedRecipients();
         if(!recipients.length){$("certificateStatus").textContent="Select or add at least one recipient.";return false;}
         saveConfig();
@@ -3956,6 +3982,7 @@ qbResetForm(); qbRender();
     $("certificatePreviewButton").addEventListener("click",preview);
     $("certificatePrintButton").textContent="SAVE SELECTED CERTIFICATES AS PDF";
     $("certificatePrintButton").addEventListener("click",()=>{
+        if (logosProcessing) { $("certificateStatus").textContent = "Please wait until logo processing is complete before printing."; return; }
         const recipients=selectedRecipients();if(!recipients.length){$("certificateStatus").textContent="Select or add at least one recipient.";return;}
         saveConfig();
         try {const records=createOrReuseRecords(recipients);renderRegistry();printRecords(records,false);}
