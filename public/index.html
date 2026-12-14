@@ -4026,7 +4026,7 @@ qbResetForm(); qbRender();
             ? "with a specialization in "+strand.replace(/^Specialized in /i,"")
             : "";
         const contextParts=[grade?(grade+" student"):"student",section?("in Section "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"under the "+track+" track"):""];
-        const studentContextHtml="As a "+contextParts.map(escapeHtml).join(" ")+(shsSpecialization?", specializing in <strong class=\\\"recognition-specialization\\\">"+escapeHtml(strand.replace(/^Specialized in /i,""))+"</strong>":"")+", you have demonstrated dedication and commendable scholastic performance.";
+        const studentContextHtml="As a "+contextParts.map(escapeHtml).join(" ")+(shsSpecialization?", specializing in <strong class=\"recognition-specialization\">"+escapeHtml(strand.replace(/^Specialized in /i,""))+"</strong>":"")+", you have demonstrated dedication and commendable scholastic performance.";
         const awardLabel = effectiveAward === "Best in Subject"
             ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
             : (effectiveAward || "the stated recognition");
