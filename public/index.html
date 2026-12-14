@@ -882,7 +882,7 @@ header { position:relative; padding-right:190px; }
     <button data-page="questionBankPage">🗂️ Question Bank & Exam Builder</button>
     <button data-page="teacherProfilePage">👤 Teacher Profile</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
-    <button data-page="certificatePage">🏅 Certificates of Recognition</button>
+    <button type="button" data-page="certificatePage">🏅 Certificates of Recognition</button>
 </nav>
 
 <main>
@@ -4146,6 +4146,22 @@ qbResetForm(); qbRender();
     renderRegistry();
     renderRosterChoices(); renderManualChoices(); updateRecipientStatus();
     document.querySelectorAll('.sidebar button[data-page="certificatePage"]').forEach(btn=>btn.addEventListener("click",renderRosterChoices));
+})();
+</script>
+
+<script>
+/* Fallback navigation for the Certificates of Recognition page. */
+(() => {
+    const openCertificatesPage = (event) => {
+        const button = event.target.closest('[data-page="certificatePage"]');
+        if (!button) return;
+        event.preventDefault();
+        document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+        const page = document.getElementById("certificatePage");
+        if (page) page.classList.add("active");
+        document.querySelectorAll(".sidebar button").forEach(nav => nav.classList.toggle("active", nav.dataset.page === "certificatePage"));
+    };
+    document.addEventListener("click", openCertificatesPage, true);
 })();
 </script>
 
