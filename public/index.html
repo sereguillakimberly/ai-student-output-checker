@@ -4022,7 +4022,10 @@ qbResetForm(); qbRender();
         const govHeading=(val("certificateGovHeading")||"Republic of the Philippines • Department of Education").split(" • ");
         const specializationIsAward=track==="Junior High School"&&certificateAwardOptions.includes(strand);
         const effectiveAward=specializationIsAward?strand:val("certificateAward");
-        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):""].filter(Boolean);
+        const shsSpecialization=track!=="Junior High School"&&strand
+            ? "with a specialization in "+strand.replace(/^Specialized in\\s+/i,"")
+            : "";
+        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):"",shsSpecialization].filter(Boolean);
         const studentContext="As a "+contextParts.join(", ")+", you have demonstrated dedication and commendable scholastic performance.";
         const awardLabel = effectiveAward === "Best in Subject"
             ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
