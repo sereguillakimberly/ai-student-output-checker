@@ -1411,7 +1411,7 @@ header { position:relative; padding-right:190px; }
         <p id="certificateRegistryStatus" class="muted" role="status" aria-live="polite"></p>
     </div>
 </section>
-<section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. For learners, include optional “School Level / Track” and “Strand / Specialization” columns. Junior High School specialization options include: “Engineering, Computer Science, Architecture, and Automotive Mechanics” or “Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)”. TechPro option: “TechPro”. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>School Level / Track</th><th>Strand / Specialization</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
+<section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. For Junior High School (Grades 7–10) and Senior High School (Grades 11–12), include optional “School Level / Track” and “Strand / Specialization” columns. Junior High School teachers may use the Junior High School option; Senior High School teachers may choose Academics or TechPro. Junior High School specialization options include: “Engineering, Computer Science, Architecture, and Automotive Mechanics” or “Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)”. TechPro option: “TechPro”. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>School Level / Track</th><th>Strand / Specialization</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
 <!-- LEARNING ANALYTICS: reads saved assessment history only; does not change grading -->
 <section id="learningAnalyticsPage" class="page">
     <h2>Learning Analytics</h2>
@@ -3267,7 +3267,7 @@ function parseRosterCSV(text) {
     const gradeCol = col(["grade", "grade level", "year level"]);
     const sectionCol = col(["section", "class", "class section"]);
     const idCol = col(["student id", "id", "lrn"]);
-    const trackCol = col(["senior high school track", "shs track", "track"]);
+    const trackCol = col(["school level / track", "school level", "senior high school track", "shs track", "track"]);
     const strandCol = col(["strand", "strand / specialization", "specialization"]);
     return rows.map(r => ({
         name: (r[nameCol] || "").trim(),
