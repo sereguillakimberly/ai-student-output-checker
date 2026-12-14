@@ -1371,6 +1371,8 @@ header { position:relative; padding-right:190px; }
             <div><label for="certificateAward">Award / Recognition</label><select id="certificateAward"><option>Academic Excellence</option><option>Outstanding Performance</option><option>Most Improved Student</option><option>Best in Subject</option><option>Leadership Award</option><option>Perfect Attendance</option><option>Special Recognition</option><option>Certificate of Recognition</option></select></div>
             <div><label for="certificateGrade">Grade level</label><input id="certificateGrade" maxlength="50" placeholder="e.g. Grade 10"></div>
             <div><label for="certificateSection">Section</label><input id="certificateSection" maxlength="80" placeholder="e.g. Rizal"></div>
+            <div><label for="certificateTrack">Senior High School Track</label><select id="certificateTrack"><option value="">Not applicable</option><option value="Academics">Academics</option><option value="TechPro">TechPro</option></select></div>
+            <div><label for="certificateStrand">Strand / Specialization</label><select id="certificateStrand"><option value="">Select track first</option></select></div>
             <div><label for="certificateSchoolYear">School year</label><input id="certificateSchoolYear" maxlength="30" placeholder="e.g. 2026–2027"></div>
             <div><label for="certificateAverage">General average (optional)</label><input id="certificateAverage" maxlength="20" placeholder="e.g. 95.000"></div>
             <div><label for="certificatePeriod">Quarter / grading period (optional)</label><input id="certificatePeriod" maxlength="50" placeholder="e.g. Second Quarter"></div>
@@ -1408,7 +1410,7 @@ header { position:relative; padding-right:190px; }
         <p id="certificateRegistryStatus" class="muted" role="status" aria-live="polite"></p>
     </div>
 </section>
-<section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
+<section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. Include optional “Senior High School Track” and “Strand / Specialization” columns for Grade 11–12 learners. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>SHS Track</th><th>Strand / Specialization</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
 <!-- LEARNING ANALYTICS: reads saved assessment history only; does not change grading -->
 <section id="learningAnalyticsPage" class="page">
     <h2>Learning Analytics</h2>
@@ -3235,7 +3237,7 @@ function renderRoster() {
         option.value = student.name;
         list.appendChild(option);
         const tr = document.createElement("tr");
-        [student.name, student.grade || "", student.section || "", student.id || ""].forEach(value => {
+        [student.name, student.grade || "", student.section || "", student.track || "", student.strand || "", student.id || ""].forEach(value => {
             const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
         });
         table.appendChild(tr);
@@ -3264,11 +3266,15 @@ function parseRosterCSV(text) {
     const gradeCol = col(["grade", "grade level", "year level"]);
     const sectionCol = col(["section", "class", "class section"]);
     const idCol = col(["student id", "id", "lrn"]);
+    const trackCol = col(["senior high school track", "shs track", "track"]);
+    const strandCol = col(["strand", "strand / specialization", "specialization"]);
     return rows.map(r => ({
         name: (r[nameCol] || "").trim(),
         grade: gradeCol < 0 ? "" : (r[gradeCol] || "").trim(),
         section: sectionCol < 0 ? "" : (r[sectionCol] || "").trim(),
-        id: idCol < 0 ? "" : (r[idCol] || "").trim()
+        id: idCol < 0 ? "" : (r[idCol] || "").trim(),
+        track: trackCol < 0 ? "" : (r[trackCol] || "").trim(),
+        strand: strandCol < 0 ? "" : (r[strandCol] || "").trim()
     })).filter(r => r.name);
 }
 document.getElementById("importRosterButton").addEventListener("click", async () => {
@@ -3292,7 +3298,7 @@ document.getElementById("importRosterButton").addEventListener("click", async ()
     } catch (error) { status.textContent = error.message; }
 });
 document.getElementById("downloadRosterTemplateButton").addEventListener("click", () => {
-    const csv = "Student Name,Grade Level,Section,Student ID\r\nJuan Dela Cruz,Grade 6,Section A,000000000001\r\n";
+    const csv = "Student Name,Grade Level,Section,Senior High School Track,Strand / Specialization,Student ID\r\nJuan Dela Cruz,Grade 11,Section A,Academics,Computer Science,000000000001\r\n";
     const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = "student-roster-template.csv"; a.click(); URL.revokeObjectURL(url);
 });
@@ -3716,7 +3722,7 @@ qbResetForm(); qbRender();
 /* CERTIFICATES OF RECOGNITION — independent, manually selected recipients; does not modify assessment records. */
 (function initRecognitionCertificates() {
     const $ = id => document.getElementById(id);
-    const fields = ["certificateGovHeading","certificateSchool","certificateHeaderLine1","certificateHeaderLine2","certificateAward","certificateGrade","certificateSection","certificateSchoolYear","certificateDate","certificateAverage","certificatePeriod","certificateSignatory","certificateDesignation","certificateClassAdviser","certificateClassAdviserDesignation","certificateMessage"];
+    const fields = ["certificateGovHeading","certificateSchool","certificateHeaderLine1","certificateHeaderLine2","certificateAward","certificateGrade","certificateSection","certificateTrack","certificateStrand","certificateSchoolYear","certificateDate","certificateAverage","certificatePeriod","certificateSignatory","certificateDesignation","certificateClassAdviser","certificateClassAdviserDesignation","certificateMessage"];
     const key = () => "teachwiseCertificates:" + (typeof teachwiseUserScope === "function" ? teachwiseUserScope() : "local");
     const logoKey = index => key() + ":logo" + index;
     const registryKey = () => key() + ":registry";
@@ -3843,8 +3849,8 @@ qbResetForm(); qbRender();
     function selectedRecipients() {
         const roster=getRosterSafe(), result=[];
         selectedManual.forEach(k=>{
-            if(k.startsWith("roster:")) { const st=roster[Number(k.slice(7))]; if(st && st.name) result.push({name:st.name,grade:st.grade||"",section:st.section||""}); }
-            else if(k.startsWith("manual:")) result.push({name:k.slice(7),grade:"",section:""});
+            if(k.startsWith("roster:")) { const st=roster[Number(k.slice(7))]; if(st && st.name) result.push({name:st.name,grade:st.grade||"",section:st.section||"",track:st.track||"",strand:st.strand||""}); }
+            else if(k.startsWith("manual:")) result.push({name:k.slice(7),grade:"",section:"",track:document.getElementById("certificateTrack").value,strand:document.getElementById("certificateStrand").value});
         });
         const seen=new Set(); return result.filter(r=>{const n=r.name.trim().toLowerCase();if(!n||seen.has(n))return false;seen.add(n);return true;});
     }
@@ -3855,17 +3861,30 @@ qbResetForm(); qbRender();
         selectedManual.add("manual:"+name); input.value=""; renderManualChoices(); updateRecipientStatus();
     });
     $("certificateManualName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("certificateAddRecipient").click();}});
-    fields.forEach(id=>$(id).addEventListener("input",saveConfig));
+    const shsStrands = { Academics: ["Medical Profession and Engineers","Computer Science","Architect","Automotive Mechanics"], TechPro: ["TechPro"] };
+    function updateCertificateStrands(preserveValue) {
+        const select=$("certificateStrand"), track=$("certificateTrack"), previous=preserveValue?select.value:"";
+        select.replaceChildren();
+        const options=shsStrands[track.value]||[];
+        const placeholder=document.createElement("option"); placeholder.value=""; placeholder.textContent=track.value?"Select strand / specialization":"Select track first"; select.appendChild(placeholder);
+        options.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;select.appendChild(option);});
+        if(options.includes(previous)) select.value=previous;
+    }
+    $("certificateTrack").addEventListener("change",()=>{updateCertificateStrands(false);saveConfig();});
+    updateCertificateStrands(true);
+        fields.forEach(id=>$(id).addEventListener("input",saveConfig));
     function certificateMarkup(recipient, certificateNumber) {
         const val=id=>$(id).value.trim();
         const date=val("certificateDate") ? new Date(val("certificateDate")+"T00:00:00").toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}) : "";
         const grade=val("certificateGrade")||recipient.grade;
         const section=val("certificateSection")||recipient.section;
+        const track=recipient.track||val("certificateTrack");
+        const strand=recipient.strand||val("certificateStrand");
         const logoCount=[1,2].filter(index=>!!logos[index]).length;
         const headerLength=Math.max(val("certificateHeaderLine1").length,val("certificateHeaderLine2").length,val("certificateSchool").length);
         const logoSize=headerLength>58?42:(headerLength>36?52:(logoCount>1?60:76));
         const govHeading=(val("certificateGovHeading")||"Republic of the Philippines • Department of Education").split(" • ");
-        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-logo-row">'+[1,2].map(index=>logos[index]?'<img class="recognition-logo" style="width:'+logoSize+'px;height:'+logoSize+'px" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">' :'').join("")+'</div><div class="recognition-header"><div class="recognition-gov-heading">'+escapeHtml(govHeading[0]||"Republic of the Philippines")+'</div><div class="recognition-department-heading">'+escapeHtml(govHeading.slice(1).join(" ")||"Department of Education")+'</div><div class="recognition-division">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-address">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div>'+(certificateNumber?'<div class="recognition-number">Certificate No. '+escapeHtml(certificateNumber)+'</div>':'')+'<div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage").replaceAll("{award}",val("certificateAward")||"the stated recognition").replace("{averageClause}",val("certificateAverage")?", with a general average of "+val("certificateAverage"):"").replace("{periodClause}",val("certificatePeriod")?" during the "+val("certificatePeriod"):"").replace("{schoolYearClause}",val("certificateSchoolYear")?", School Year "+val("certificateSchoolYear"):""))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
+        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-logo-row">'+[1,2].map(index=>logos[index]?'<img class="recognition-logo" style="width:'+logoSize+'px;height:'+logoSize+'px" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">' :'').join("")+'</div><div class="recognition-header"><div class="recognition-gov-heading">'+escapeHtml(govHeading[0]||"Republic of the Philippines")+'</div><div class="recognition-department-heading">'+escapeHtml(govHeading.slice(1).join(" ")||"Department of Education")+'</div><div class="recognition-division">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-address">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div>'+(certificateNumber?'<div class="recognition-number">Certificate No. '+escapeHtml(certificateNumber)+'</div>':'')+'<div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage").replaceAll("{award}",val("certificateAward")||"the stated recognition").replace("{averageClause}",val("certificateAverage")?", with a general average of "+val("certificateAverage"):"").replace("{periodClause}",val("certificatePeriod")?" during the "+val("certificatePeriod"):"").replace("{schoolYearClause}",val("certificateSchoolYear")?", School Year "+val("certificateSchoolYear"):""))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,track,strand,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
     }
     function readRegistry() {
         try { const data=JSON.parse(localStorage.getItem(registryKey())||"[]"); return Array.isArray(data)?data:[]; } catch { return []; }
