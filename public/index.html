@@ -3863,7 +3863,7 @@ qbResetForm(); qbRender();
     $("certificateManualName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("certificateAddRecipient").click();}});
     const shsStrands = { Academics: ["Medical Profession and Engineers","Computer Science","Architect","Automotive Mechanics"], TechPro: ["TechPro"] };
     function updateCertificateStrands(preserveValue) {
-        const select=$("certificateStrand"), track=$("certificateTrack"), previous=preserveValue?select.value:"";
+        const select=$("certificateStrand"), track=$("certificateTrack"), previous=preserveValue?(select.value||saved.certificateStrand||""):"";
         select.replaceChildren();
         const options=shsStrands[track.value]||[];
         const placeholder=document.createElement("option"); placeholder.value=""; placeholder.textContent=track.value?"Select strand / specialization":"Select track first"; select.appendChild(placeholder);
