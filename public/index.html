@@ -1367,6 +1367,8 @@ header { position:relative; padding-right:190px; }
             <div><label for="certificateGrade">Grade level</label><input id="certificateGrade" maxlength="50" placeholder="e.g. Grade 10"></div>
             <div><label for="certificateSection">Section</label><input id="certificateSection" maxlength="80" placeholder="e.g. Rizal"></div>
             <div><label for="certificateSchoolYear">School year</label><input id="certificateSchoolYear" maxlength="30" placeholder="e.g. 2026–2027"></div>
+            <div><label for="certificateAverage">General average (optional)</label><input id="certificateAverage" maxlength="20" placeholder="e.g. 95.000"></div>
+            <div><label for="certificatePeriod">Quarter / grading period (optional)</label><input id="certificatePeriod" maxlength="50" placeholder="e.g. Second Quarter"></div>
             <div><label for="certificateDate">Date of recognition</label><input id="certificateDate" type="date"></div>
             <div><label for="certificateSignatory">First signatory name</label><input id="certificateSignatory" maxlength="120" placeholder="e.g. School Head"></div>
             <div><label for="certificateDesignation">First signatory designation</label><input id="certificateDesignation" maxlength="100" placeholder="e.g. School Head"></div>
@@ -1374,7 +1376,8 @@ header { position:relative; padding-right:190px; }
             <div><label for="certificateClassAdviserDesignation">Second signatory designation</label><input id="certificateClassAdviserDesignation" maxlength="100" value="Class Adviser" placeholder="Class Adviser"></div>
         </div>
         <label for="certificateMessage">Recognition message</label>
-        <textarea id="certificateMessage" rows="3" maxlength="500">In recognition of outstanding achievement, dedication, and commendable performance.</textarea>
+        <textarea id="certificateMessage" rows="3" maxlength="500">for earning the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.</textarea>
+        <p class="muted">The citation follows the formal wording style of the sample certificate. Add an average and grading period when applicable; the final citation will include only the details you provide.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
             <button type="button" class="action" id="certificatePreviewButton">PREVIEW CERTIFICATES</button>
             <button type="button" class="action secondary" id="certificatePrintButton">PRINT / SAVE AS PDF</button>
@@ -3694,7 +3697,7 @@ qbResetForm(); qbRender();
 /* CERTIFICATES OF RECOGNITION — independent, manually selected recipients; does not modify assessment records. */
 (function initRecognitionCertificates() {
     const $ = id => document.getElementById(id);
-    const fields = ["certificateSchool","certificateHeaderLine1","certificateHeaderLine2","certificateAward","certificateGrade","certificateSection","certificateSchoolYear","certificateDate","certificateSignatory","certificateDesignation","certificateClassAdviser","certificateClassAdviserDesignation","certificateMessage"];
+    const fields = ["certificateSchool","certificateHeaderLine1","certificateHeaderLine2","certificateAward","certificateGrade","certificateSection","certificateSchoolYear","certificateDate","certificateAverage","certificatePeriod","certificateSignatory","certificateDesignation","certificateClassAdviser","certificateClassAdviserDesignation","certificateMessage"];
     const logoKey = index => key() + ":logo" + index;
     const logos = {1:"",2:""};
     function renderLogo(index) {
@@ -3749,6 +3752,9 @@ qbResetForm(); qbRender();
     }
     const saved = readConfig();
     fields.forEach(id => { if (saved[id] && $(id)) $(id).value = saved[id]; });
+    if (saved.certificateMessage === "In recognition of outstanding achievement, dedication, and commendable performance.") {
+        $("certificateMessage").value = "for earning the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.";
+    }
     if (!$("certificateDate").value) $("certificateDate").value = new Date().toISOString().slice(0,10);
     function getRosterSafe() {
         try { const data=JSON.parse(localStorage.getItem("studentRoster") || "[]"); return Array.isArray(data)?data:[]; } catch { return []; }
@@ -3799,7 +3805,7 @@ qbResetForm(); qbRender();
         const date=val("certificateDate") ? new Date(val("certificateDate")+"T00:00:00").toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}) : "";
         const grade=val("certificateGrade")||recipient.grade;
         const section=val("certificateSection")||recipient.section;
-        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-topline">✦  TEACHWISE • RECOGNITION SERIES  ✦</div><div class="recognition-logo-row">'+[1,2].map(index=>logos[index]?'<img class="recognition-logo" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">':'').join("")+'</div><div class="recognition-header"><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div><div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage"))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
+        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-topline">✦  TEACHWISE • RECOGNITION SERIES  ✦</div><div class="recognition-logo-row">'+[1,2].map(index=>logos[index]?'<img class="recognition-logo" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">':'').join("")+'</div><div class="recognition-header"><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-headerline">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div><div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage").replaceAll("{award}",val("certificateAward")||"the stated recognition").replace("{averageClause}",val("certificateAverage")?", with a general average of "+val("certificateAverage"):"").replace("{periodClause}",val("certificatePeriod")?" during the "+val("certificatePeriod"):"").replace("{schoolYearClause}",val("certificateSchoolYear")?", School Year "+val("certificateSchoolYear"):""))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
     }
     function preview() {
         const recipients=selectedRecipients();
