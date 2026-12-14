@@ -3963,7 +3963,7 @@ qbResetForm(); qbRender();
         selectedManual.add("manual:"+name); input.value=""; renderManualChoices(); updateRecipientStatus();
     });
     $("certificateManualName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("certificateAddRecipient").click();}});
-    const shsStrands = { "Junior High School": ["Science","Mathematics","English","Filipino","Araling Panlipunan","MAPEH","Technology and Livelihood Education (TLE)","ICT","Sports","Arts","Other / School-defined Specialization"], Academics: ["Engineering, Computer Science, Architecture, and Automotive Mechanics","Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)"], TechPro: ["TechPro"] };
+    const shsStrands = { "Junior High School": ["Academic Excellence","Perfect Attendance"], Academics: ["Academic Excellence","Perfect Attendance"], TechPro: ["Academic Excellence","Perfect Attendance"] };
     const certificateAwardOptions = ["Academic Excellence","Perfect Attendance","Outstanding Performance","Most Improved Student","Best in Subject","Leadership Award","Exemplary Character Award","Outstanding in Sports","Outstanding in Arts and Culture","Outstanding in Campus Journalism","Outstanding in Science and Technology","Outstanding in Community Service","Special Recognition","Certificate of Recognition"];
     function updateCertificateAwards(preserveValue) {
         const select=$("certificateAward"), track=$("certificateTrack");
