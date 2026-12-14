@@ -3994,7 +3994,7 @@ qbResetForm(); qbRender();
             "{periodClause}":val("certificatePeriod")?" during the "+val("certificatePeriod"):"",
             "{schoolYearClause}":val("certificateSchoolYear")?", School Year "+val("certificateSchoolYear"):""
         };
-        const citationTextHtml=citationTemplate.split(/(\\{award\\}|\\{averageClause\\}|\\{periodClause\\}|\\{schoolYearClause\\})/g).map(part=>{
+        const citationTextHtml=citationTemplate.split(/(\{award\}|\{averageClause\}|\{periodClause\}|\{schoolYearClause\})/g).map(part=>{
             if(Object.prototype.hasOwnProperty.call(citationValues,part)){
                 const value=citationValues[part];
                 return value?'<strong>'+escapeHtml(value)+'</strong>':"";
