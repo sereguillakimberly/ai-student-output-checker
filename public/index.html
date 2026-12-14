@@ -1368,7 +1368,7 @@ header { position:relative; padding-right:190px; }
             <div><label for="certificateHeaderLine1">Division name</label><input id="certificateHeaderLine1" maxlength="160" placeholder="e.g. Schools Division of ..."></div>
             <div><label for="certificateSchool">School name</label><input id="certificateSchool" maxlength="160" placeholder="School name"></div>
             <div><label for="certificateHeaderLine2">School address</label><input id="certificateHeaderLine2" maxlength="180" placeholder="e.g. Municipality, Province"></div>
-            <div><label for="certificateAward">Award / Recognition</label><select id="certificateAward"><optgroup label="Senior High School Awards"><option>Academic Excellence</option><option>Perfect Attendance</option><option>Outstanding Performance</option><option>Most Improved Student</option><option>Best in Subject</option><option>Leadership Award</option><option>Exemplary Character Award</option><option>Outstanding in Sports</option><option>Outstanding in Arts and Culture</option><option>Outstanding in Campus Journalism</option><option>Outstanding in Science and Technology</option><option>Outstanding in Community Service</option><option>Special Recognition</option><option>Certificate of Recognition</option></optgroup><optgroup label="Junior High School Awards"><option>Academic Excellence</option><option>Perfect Attendance</option><option>Outstanding Performance</option><option>Most Improved Student</option><option>Best in Subject</option><option>Leadership Award</option><option>Exemplary Character Award</option><option>Outstanding in Sports</option><option>Outstanding in Arts and Culture</option><option>Outstanding in Campus Journalism</option><option>Outstanding in Science and Technology</option><option>Outstanding in Community Service</option><option>Special Recognition</option><option>Certificate of Recognition</option></optgroup></select></div>
+            <div><label for="certificateAward">Award / Recognition</label><select id="certificateAward"><option value="">Select school level first</option></select></div>
             <div id="certificateSubjectWrap" style="display:none"><label for="certificateSubjectName">Subject name (for Best in Subject)</label><input id="certificateSubjectName" maxlength="100" placeholder="e.g. Mathematics, English, Science"></div>
             <div><label for="certificateGrade">Grade level</label><input id="certificateGrade" maxlength="50" placeholder="e.g. Grade 10"></div>
             <div><label for="certificateSection">Section</label><input id="certificateSection" maxlength="80" placeholder="e.g. Rizal"></div>
@@ -3964,6 +3964,32 @@ qbResetForm(); qbRender();
     });
     $("certificateManualName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("certificateAddRecipient").click();}});
     const shsStrands = { "Junior High School": ["Science","Mathematics","English","Filipino","Araling Panlipunan","MAPEH","Technology and Livelihood Education (TLE)","ICT","Sports","Arts","Other / School-defined Specialization"], Academics: ["Engineering, Computer Science, Architecture, and Automotive Mechanics","Medical Professions (Nursing, Psychologists, and Health Allied Practitioners)"], TechPro: ["TechPro"] };
+    const certificateAwardOptions = ["Academic Excellence","Perfect Attendance","Outstanding Performance","Most Improved Student","Best in Subject","Leadership Award","Exemplary Character Award","Outstanding in Sports","Outstanding in Arts and Culture","Outstanding in Campus Journalism","Outstanding in Science and Technology","Outstanding in Community Service","Special Recognition","Certificate of Recognition"];
+    function updateCertificateAwards(preserveValue) {
+        const select=$("certificateAward"), track=$("certificateTrack");
+        const previous=preserveValue?(select.value||saved.certificateAward||""):"";
+        const isJHS=track.value==="Junior High School";
+        const isSHS=track.value==="Academics"||track.value==="TechPro";
+        select.replaceChildren();
+        if(!isJHS&&!isSHS) {
+            const placeholder=document.createElement("option");
+            placeholder.value="";
+            placeholder.textContent="Select school level first";
+            select.appendChild(placeholder);
+            return;
+        }
+        const group=document.createElement("optgroup");
+        group.label=isJHS?"Junior High School Awards":"Senior High School Awards";
+        certificateAwardOptions.forEach(value=>{
+            const option=document.createElement("option");
+            option.value=value;
+            option.textContent=value;
+            group.appendChild(option);
+        });
+        select.appendChild(group);
+        if(certificateAwardOptions.includes(previous)) select.value=previous;
+        else select.value=certificateAwardOptions[0];
+    }
     function updateBestSubjectField() {
         const isBest = $("certificateAward").value === "Best in Subject";
         $("certificateSubjectWrap").style.display = isBest ? "block" : "none";
@@ -3979,8 +4005,9 @@ qbResetForm(); qbRender();
         options.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;select.appendChild(option);});
         if(options.includes(previous)) select.value=previous;
     }
-    $("certificateTrack").addEventListener("change",()=>{updateCertificateStrands(false);saveConfig();});
+    $("certificateTrack").addEventListener("change",()=>{updateCertificateStrands(false);updateCertificateAwards(false);updateBestSubjectField();updateCitationForAward(true);saveConfig();});
     updateCertificateStrands(true);
+    updateCertificateAwards(true);
         fields.forEach(id=>$(id).addEventListener("input",saveConfig));
     function certificateMarkup(recipient, certificateNumber) {
         const val=id=>$(id).value.trim();
