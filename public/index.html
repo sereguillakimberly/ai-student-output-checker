@@ -4150,17 +4150,29 @@ qbResetForm(); qbRender();
 </script>
 
 <script>
-/* Fallback navigation for the Certificates of Recognition page. */
+/* Dedicated, defensive navigation for Certificates of Recognition. */
 (() => {
     const openCertificatesPage = (event) => {
-        const button = event.target.closest('[data-page="certificatePage"]');
+        const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
+        const button = target && target.closest('button[data-page="certificatePage"]');
         if (!button) return;
         event.preventDefault();
-        document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+
         const page = document.getElementById("certificatePage");
-        if (page) page.classList.add("active");
-        document.querySelectorAll(".sidebar button").forEach(nav => nav.classList.toggle("active", nav.dataset.page === "certificatePage"));
+        if (!page) {
+            console.error("TEACHWISE: certificatePage section is missing from the document.");
+            return;
+        }
+
+        document.querySelectorAll(".page.active").forEach(activePage => activePage.classList.remove("active"));
+        page.classList.add("active");
+        document.querySelectorAll(".sidebar button[data-page]").forEach(nav => {
+            nav.classList.toggle("active", nav.dataset.page === "certificatePage");
+            nav.setAttribute("aria-current", nav.dataset.page === "certificatePage" ? "page" : "false");
+        });
+        page.scrollIntoView({ behavior: "auto", block: "start" });
     };
+
     document.addEventListener("click", openCertificatesPage, true);
 })();
 </script>
