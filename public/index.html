@@ -1358,7 +1358,7 @@ header { position:relative; padding-right:190px; }
                 <button type="button" class="action secondary" id="certificateLogoRemove2" style="display:none">REMOVE LOGO 2</button>
             </div>
         </div>
-        <p class="muted">Upload up to two logos (PNG, JPG, or WEBP; maximum 2 MB each). Logos are saved in this browser for your teacher account and appear on every certificate.</p>
+        <p class="muted">Upload up to two logos (PNG, JPG, or WEBP; maximum 2 MB each). TEACHWISE automatically removes the background and saves each logo as a transparent PNG in this browser for your teacher account.</p>
         <div class="grid-two">
             <div><label for="certificateSchool">School name</label><input id="certificateSchool" maxlength="160" placeholder="School name"></div>
             <div><label for="certificateHeaderLine1">School / division heading (optional)</label><input id="certificateHeaderLine1" maxlength="160" placeholder="e.g. Schools Division of ..."></div>
@@ -3721,15 +3721,49 @@ qbResetForm(); qbRender();
                 $("certificateStatus").textContent = "Each logo must be 2 MB or smaller.";
                 event.target.value = ""; return;
             }
-            const reader = new FileReader();
-            reader.onload = () => {
-                logos[index] = String(reader.result || "");
-                try { localStorage.setItem(logoKey(index), logos[index]); }
-                catch { logos[index] = ""; $("certificateStatus").textContent = "Could not save this logo. Try a smaller image."; }
-                renderLogo(index);
-                $("certificateStatus").textContent = logos[index] ? "Logo " + index + " saved for your certificates." : "Logo could not be saved.";
-            };
-            reader.readAsDataURL(file);
+            (async () => {
+                const input = event.target;
+                input.disabled = true;
+                $("certificateStatus").textContent = "Preparing AI background removal for Logo " + index + "...";
+                try {
+                    if (!window.teachwiseBgRemovalLoader) {
+                        window.teachwiseBgRemovalLoader = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.6/+esm")
+                            .then(module => module.removeBackground || module.default);
+                    }
+                    const removeBackground = await window.teachwiseBgRemovalLoader;
+                    if (typeof removeBackground !== "function") throw new Error("Background removal module did not load.");
+                    const transparentBlob = await removeBackground(file, {
+                        output: { format: "image/png", quality: 1 },
+                        progress: (stage, current, total) => {
+                            const percent = total ? Math.round(current / total * 100) : 0;
+                            $("certificateStatus").textContent = "Removing Logo " + index + " background... " + percent + "%";
+                        }
+                    });
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        logos[index] = String(reader.result || "");
+                        try {
+                            localStorage.setItem(logoKey(index), logos[index]);
+                            renderLogo(index);
+                            $("certificateStatus").textContent = "Logo " + index + " background removed and transparent logo saved.";
+                        } catch {
+                            logos[index] = "";
+                            $("certificateStatus").textContent = "Background removed, but this logo is too large to save in this browser. Try a smaller image.";
+                        } finally {
+                            input.disabled = false;
+                        }
+                    };
+                    reader.onerror = () => {
+                        $("certificateStatus").textContent = "Could not prepare the transparent logo. Please try again.";
+                        input.disabled = false;
+                    };
+                    reader.readAsDataURL(transparentBlob);
+                } catch (error) {
+                    console.error("TEACHWISE logo background removal:", error);
+                    $("certificateStatus").textContent = "Automatic background removal failed. Check your internet connection and try a clear logo image again.";
+                    input.disabled = false;
+                }
+            })();
         });
         $("certificateLogoRemove" + index).addEventListener("click", () => {
             logos[index] = "";
