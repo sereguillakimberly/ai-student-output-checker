@@ -877,6 +877,7 @@ header { position:relative; padding-right:190px; }
     <button data-page="reportsPage">📈 Custom Reports</button>
     <button data-page="learningAnalyticsPage">📊 Learning Analytics</button>
     <button data-page="teacherAssistantPage">✨ AI Teacher Assistant</button>
+    <button data-page="plagiarismPage">🔎 Plagiarism Checker</button>
     <button data-page="questionPaperPage">📝 Question Paper Generator</button>
     <button data-page="questionBankPage">🗂️ Question Bank & Exam Builder</button>
     <button data-page="teacherProfilePage">👤 Teacher Profile</button>
@@ -1581,6 +1582,42 @@ header { position:relative; padding-right:190px; }
         <p>1 - Beginning (60%)</p>
     </div>
 
+</section>
+
+
+<section id="plagiarismPage" class="page">
+    <h2>Plagiarism Checker</h2>
+    <p class="muted">Check slogans, essays, posters, and infographics against accessible public-web sources. This tool is separate from the grading and answer-sheet allowance system.</p>
+    <div class="card">
+        <label for="plagiarismType">Student output type</label>
+        <select id="plagiarismType">
+            <option value="essay">Essay</option>
+            <option value="slogan">Slogan</option>
+            <option value="poster">Poster</option>
+            <option value="infographic">Infographic</option>
+        </select>
+        <label for="plagiarismText">Student output text</label>
+        <textarea id="plagiarismText" maxlength="12000" placeholder="Paste the student's essay, slogan, or the readable text from the output. For poster/infographic, you may upload an image instead."></textarea>
+        <label for="plagiarismImage">Or upload poster/infographic image (JPG, PNG, WEBP; max 8 MB)</label>
+        <input id="plagiarismImage" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="plagiarismReference">Optional teacher-provided reference text</label>
+        <textarea id="plagiarismReference" maxlength="12000" placeholder="Paste a reference passage, source material, or expected original text to compare locally. This text is not sent to the public search provider."></textarea>
+        <button type="button" class="action" id="runPlagiarismCheck">CHECK FOR SIMILARITY</button>
+        <p id="plagiarismStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card" id="plagiarismResult" style="display:none">
+        <h3>Similarity report</h3>
+        <div class="stats">
+            <div class="score-box"><div class="muted">Highest public-web similarity</div><div class="score" id="plagiarismOnlineScore">0%</div></div>
+            <div class="score-box"><div class="muted">Teacher reference similarity</div><div class="score" id="plagiarismReferenceScore">—</div></div>
+        </div>
+        <p id="plagiarismMethod" class="muted"></p>
+        <h3>Text used for checking</h3>
+        <pre id="plagiarismExtractedText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre>
+        <h3>Potential public-web matches</h3>
+        <div id="plagiarismSources"></div>
+        <p class="muted" id="plagiarismDisclaimer"></p>
+    </div>
 </section>
 
 </main>
@@ -3522,6 +3559,51 @@ document.getElementById("qbDownloadExamPdf").addEventListener("click",()=>{
     qbLastExam.split("\n").forEach(line=>pdf.splitTextToSize(line,w-margin*2).forEach(part=>{if(y>h-margin){pdf.addPage();y=margin;}pdf.text(part,margin,y);y+=6;}));
     pdf.save(qbExamFilename("pdf"));
 });
+
+// PLAGIARISM CHECKER UI — does not change assessment scoring or consume sheet credits.
+document.getElementById("runPlagiarismCheck").addEventListener("click", async () => {
+    const button = document.getElementById("runPlagiarismCheck");
+    const status = document.getElementById("plagiarismStatus");
+    const resultBox = document.getElementById("plagiarismResult");
+    const imageInput = document.getElementById("plagiarismImage");
+    const textValue = document.getElementById("plagiarismText").value.trim();
+    const imageFile = imageInput.files[0];
+    if (!textValue && !imageFile) { status.textContent = "Enter student text or upload an image first."; return; }
+    const formData = new FormData();
+    formData.set("outputType", document.getElementById("plagiarismType").value);
+    formData.set("text", textValue);
+    formData.set("referenceText", document.getElementById("plagiarismReference").value);
+    if (imageFile) formData.set("image", imageFile);
+    const authToken = JSON.parse(localStorage.getItem("sb-bgpovklsrzrkseeriyda-auth-token") || "{}").access_token || "";
+    button.disabled = true; button.textContent = "CHECKING..."; status.textContent = "Extracting text and searching public-web sources. This may use up to three Tavily search credits.";
+    resultBox.style.display = "none";
+    try {
+        const response = await fetch("/plagiarism-check", { method: "POST", headers: { "Authorization": "Bearer " + authToken }, body: formData });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Plagiarism check failed.");
+        document.getElementById("plagiarismOnlineScore").textContent = data.onlineSimilarity + "%";
+        document.getElementById("plagiarismReferenceScore").textContent = data.referenceSimilarity === null ? "—" : data.referenceSimilarity + "%";
+        document.getElementById("plagiarismMethod").textContent = "Output: " + data.outputType + " · Text source: " + data.extractionMethod + " · Search queries: " + data.searchedQueries + " · " + new Date(data.checkedAt).toLocaleString();
+        document.getElementById("plagiarismExtractedText").textContent = data.extractedText;
+        const sources = document.getElementById("plagiarismSources");
+        sources.replaceChildren();
+        if (!data.sources.length) {
+            const empty = document.createElement("p"); empty.textContent = "No matching public-web snippets were found in this search. This does not guarantee that the work is original."; sources.appendChild(empty);
+        } else {
+            data.sources.forEach(source => {
+                const card = document.createElement("div"); card.className = "criterion";
+                const heading = document.createElement("strong"); heading.textContent = source.title + " — " + source.similarity + "% snippet overlap";
+                const link = document.createElement("a"); link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Open source";
+                const snippet = document.createElement("p"); snippet.textContent = source.snippet;
+                card.append(heading, document.createElement("br"), link, snippet); sources.appendChild(card);
+            });
+        }
+        document.getElementById("plagiarismDisclaimer").textContent = data.note;
+        resultBox.style.display = "block"; status.textContent = "Similarity check completed. Review each source and the student's citations before drawing conclusions.";
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; button.textContent = "CHECK FOR SIMILARITY"; }
+});
+
 qbResetForm(); qbRender();
 
 </script>
