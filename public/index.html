@@ -1327,7 +1327,9 @@ header { position:relative; padding-right:190px; }
 .recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}
 .recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial,sans-serif;color:#27364a}
 .recognition-signature span{font-weight:400;margin-top:4px}
-.recognition-bottomline{margin-top:20px}
+.recognition-number{font:10px Arial,sans-serif;color:#6b5428;margin-top:7px;letter-spacing:.4px}.recognition-bottomline{margin-top:20px}
+.certificate-record-table th,.certificate-record-table td{padding:9px 8px;vertical-align:middle;text-align:left}.certificate-record-table td{font-size:13px}.certificate-record-table .action{white-space:nowrap}
+@media(max-width:700px){.certificate-record-table{min-width:760px}}
 @media(max-width:700px){.recognition-certificate{min-height:0;padding:9px}.recognition-frame{min-height:440px;padding:25px 16px 20px}.recognition-school{font-size:16px}.recognition-kicker{font-size:23px}.recognition-student{font-size:23px}.recognition-message{max-width:96%}.recognition-signature{gap:6%}.recognition-signature div{width:45%}}
 </style>
 <section id="certificatePage" class="page">
@@ -1390,6 +1392,19 @@ header { position:relative; padding-right:190px; }
     <div id="certificatePreviewArea" class="card" style="display:none">
         <h3>Certificate preview</h3>
         <div id="certificatePreviewList"></div>
+    </div>
+    <div class="card" id="certificateRegistryCard">
+        <h3>3. Certificate Registry</h3>
+        <p class="muted">Certificates saved when you print are recorded here with a unique certificate number. Search by student name or certificate number. Records are stored in this browser for your teacher account.</p>
+        <label for="certificateRegistrySearch">Search certificate records</label>
+        <input id="certificateRegistrySearch" type="search" placeholder="Enter student name or certificate number">
+        <div class="table-wrap" style="margin-top:12px">
+            <table class="certificate-record-table">
+                <thead><tr><th>Certificate No.</th><th>Student</th><th>Award</th><th>Date Issued</th><th>School Year</th><th>Action</th></tr></thead>
+                <tbody id="certificateRegistryRows"><tr><td colspan="6">No certificate records yet.</td></tr></tbody>
+            </table>
+        </div>
+        <p id="certificateRegistryStatus" class="muted" role="status" aria-live="polite"></p>
     </div>
 </section>
 <section id="rosterPage" class="page"><h2>Student Roster</h2><div class="card"><p>Import a student list from Excel or CSV. Names become suggestions in the assessment form on this device.</p><input type="file" id="rosterFile" accept=".xlsx,.xls,.csv"><button type="button" class="action" id="importRosterButton">IMPORT STUDENTS</button><button type="button" class="action secondary" id="downloadRosterTemplateButton">DOWNLOAD TEMPLATE</button><p id="rosterStatus"></p></div><div class="card"><h3>Imported Students (<span id="rosterCount">0</span>)</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Grade</th><th>Section</th><th>ID</th></tr></thead><tbody id="rosterTable"></tbody></table></div><button type="button" class="action secondary" id="clearRosterButton">CLEAR ROSTER</button></div></section>
@@ -3703,6 +3718,7 @@ qbResetForm(); qbRender();
     const fields = ["certificateGovHeading","certificateSchool","certificateHeaderLine1","certificateHeaderLine2","certificateAward","certificateGrade","certificateSection","certificateSchoolYear","certificateDate","certificateAverage","certificatePeriod","certificateSignatory","certificateDesignation","certificateClassAdviser","certificateClassAdviserDesignation","certificateMessage"];
     const key = () => "teachwiseCertificates:" + (typeof teachwiseUserScope === "function" ? teachwiseUserScope() : "local");
     const logoKey = index => key() + ":logo" + index;
+    const registryKey = () => key() + ":registry";
     const logos = {1:"",2:""};
     function renderLogo(index) {
         const preview = $("certificateLogoPreview" + index);
@@ -3839,7 +3855,7 @@ qbResetForm(); qbRender();
     });
     $("certificateManualName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("certificateAddRecipient").click();}});
     fields.forEach(id=>$(id).addEventListener("input",saveConfig));
-    function certificateMarkup(recipient) {
+    function certificateMarkup(recipient, certificateNumber) {
         const val=id=>$(id).value.trim();
         const date=val("certificateDate") ? new Date(val("certificateDate")+"T00:00:00").toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}) : "";
         const grade=val("certificateGrade")||recipient.grade;
@@ -3848,27 +3864,71 @@ qbResetForm(); qbRender();
         const headerLength=Math.max(val("certificateHeaderLine1").length,val("certificateHeaderLine2").length,val("certificateSchool").length);
         const logoSize=headerLength>58?42:(headerLength>36?52:(logoCount>1?60:76));
         const govHeading=(val("certificateGovHeading")||"Republic of the Philippines • Department of Education").split(" • ");
-        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-logo-row">'+[1,2].map(index=>logos[index]?'<img class="recognition-logo" style="width:'+logoSize+'px;height:'+logoSize+'px" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">' :'').join("")+'</div><div class="recognition-header"><div class="recognition-gov-heading">'+escapeHtml(govHeading[0]||"Republic of the Philippines")+'</div><div class="recognition-department-heading">'+escapeHtml(govHeading.slice(1).join(" ")||"Department of Education")+'</div><div class="recognition-division">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-address">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div><div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage").replaceAll("{award}",val("certificateAward")||"the stated recognition").replace("{averageClause}",val("certificateAverage")?", with a general average of "+val("certificateAverage"):"").replace("{periodClause}",val("certificatePeriod")?" during the "+val("certificatePeriod"):"").replace("{schoolYearClause}",val("certificateSchoolYear")?", School Year "+val("certificateSchoolYear"):""))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
+        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-logo-row">'+[1,2].map(index=>logos[index]?'<img class="recognition-logo" style="width:'+logoSize+'px;height:'+logoSize+'px" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">' :'').join("")+'</div><div class="recognition-header"><div class="recognition-gov-heading">'+escapeHtml(govHeading[0]||"Republic of the Philippines")+'</div><div class="recognition-department-heading">'+escapeHtml(govHeading.slice(1).join(" ")||"Department of Education")+'</div><div class="recognition-division">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-address">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div>'+(certificateNumber?'<div class="recognition-number">Certificate No. '+escapeHtml(certificateNumber)+'</div>':'')+'<div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(val("certificateAward"))+'</div><p class="recognition-message">'+escapeHtml(val("certificateMessage").replaceAll("{award}",val("certificateAward")||"the stated recognition").replace("{averageClause}",val("certificateAverage")?", with a general average of "+val("certificateAverage"):"").replace("{periodClause}",val("certificatePeriod")?" during the "+val("certificatePeriod"):"").replace("{schoolYearClause}",val("certificateSchoolYear")?", School Year "+val("certificateSchoolYear"):""))+'</p><p class="recognition-meta">'+escapeHtml([grade,section,val("certificateSchoolYear")].filter(Boolean).join("  •  "))+'</p><p class="recognition-date">Awarded on '+escapeHtml(date)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
+    }
+    function readRegistry() {
+        try { const data=JSON.parse(localStorage.getItem(registryKey())||"[]"); return Array.isArray(data)?data:[]; } catch { return []; }
+    }
+    function writeRegistry(records) { localStorage.setItem(registryKey(),JSON.stringify(records)); }
+    function nextCertificateNumber(records, issueDate) {
+        const year=(issueDate||new Date().toISOString().slice(0,10)).slice(0,4), prefix="CERT-"+year+"-";
+        const highest=records.reduce((max,record)=>{const number=String(record.certificateNumber||"");if(!number.startsWith(prefix))return max;const value=Number(number.slice(prefix.length));return Number.isFinite(value)?Math.max(max,value):max;},0);
+        return prefix+String(highest+1).padStart(4,"0");
+    }
+    function currentDetails() { const details={};fields.forEach(id=>details[id]=$(id).value);return details; }
+    function createOrReuseRecords(recipients) {
+        const records=readRegistry(),created=[],details=currentDetails(),issuedDate=details.certificateDate||new Date().toISOString().slice(0,10);
+        recipients.forEach(recipient=>{
+            const match=records.find(record=>String(record.recipient?.name||"").trim().toLowerCase()===recipient.name.trim().toLowerCase()&&String(record.details?.certificateAward||"")===String(details.certificateAward||"")&&String(record.details?.certificateSchoolYear||"")===String(details.certificateSchoolYear||"")&&String(record.details?.certificateDate||"")===String(issuedDate||""));
+            if(match){created.push(match);return;}
+            const record={certificateNumber:nextCertificateNumber(records,issuedDate),recipient:{...recipient},details:{...details},logos:{1:logos[1]||"",2:logos[2]||""},issuedAt:new Date().toISOString()};
+            records.push(record);created.push(record);
+        });
+        writeRegistry(records.slice(-200));return created;
+    }
+    function markupForRecord(record) {
+        const previousDetails=currentDetails(),previousLogos={1:logos[1],2:logos[2]};
+        try {fields.forEach(id=>{if($(id))$(id).value=record.details?.[id]??"";});logos[1]=record.logos?.[1]||"";logos[2]=record.logos?.[2]||"";return certificateMarkup(record.recipient,record.certificateNumber);}
+        finally {fields.forEach(id=>{if($(id))$(id).value=previousDetails[id]??"";});logos[1]=previousLogos[1];logos[2]=previousLogos[2];}
+    }
+    function renderRegistry() {
+        const host=$("certificateRegistryRows"),query=String($("certificateRegistrySearch").value||"").trim().toLowerCase(),all=readRegistry();
+        const records=all.slice().reverse().filter(record=>[record.certificateNumber,record.recipient?.name,record.details?.certificateAward].join(" ").toLowerCase().includes(query));
+        host.replaceChildren();
+        if(!records.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=6;cell.textContent=query?"No matching certificate records.":"No certificate records yet.";row.appendChild(cell);host.appendChild(row);}
+        else records.forEach(record=>{
+            const row=document.createElement("tr");
+            [record.certificateNumber,record.recipient?.name,record.details?.certificateAward,record.details?.certificateDate,record.details?.certificateSchoolYear].forEach(value=>{const cell=document.createElement("td");cell.textContent=value||"—";row.appendChild(cell);});
+            const actionCell=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="action secondary";button.textContent="REPRINT";button.addEventListener("click",()=>printRecords([record],true));actionCell.appendChild(button);row.appendChild(actionCell);host.appendChild(row);
+        });
+        $("certificateRegistryStatus").textContent=all.length+" saved certificate record(s). The most recent 200 are retained in this browser.";
+    }
+    function printRecords(records,isReprint) {
+        const markup=records.map(markupForRecord).join(""),win=window.open("","_blank");
+        if(!win){$("certificateStatus").textContent="Allow pop-ups for TEACHWISE to print certificates.";return;}
+        win.document.open();
+        win.document.write('<!doctype html><html><head><title>Certificates of Recognition</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#27364a;margin:0}.recognition-certificate{width:100%;height:190mm;page-break-after:always;padding:6mm;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;color:#27364a}.recognition-frame{height:100%;padding:10mm 14mm 7mm;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}.recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}.recognition-topline,.recognition-bottomline{font:700 9px Arial;letter-spacing:3px;color:#916b25}.recognition-logo-row{width:100%;display:flex;align-items:center;justify-content:center;gap:28px;margin:5px 0}.recognition-logo{width:68px;height:68px;object-fit:contain}.recognition-header{width:100%;margin:5px 0 2px;line-height:1.3}.recognition-gov-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:1px}.recognition-department-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:3px}.recognition-division{font:italic 12px Georgia,serif;color:#40566f;margin-bottom:2px}.recognition-school{font:bold 19px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:.7px;margin:2px 0}.recognition-address{font:italic 10px Arial,sans-serif;color:#526173;margin-top:2px}.recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}.recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}.recognition-kicker{font:30px Georgia;color:#153d68;letter-spacing:2px;text-transform:uppercase}.recognition-subtitle{font:700 16px Arial;letter-spacing:5px;color:#a27725;margin:1px 0 12px}.recognition-award{font:14px Georgia;color:#3d4b5d;margin:7px}.recognition-student{font:bold 30px Georgia;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}.recognition-title{font:bold 20px Georgia;color:#9a7023;margin:5px}.recognition-message{font:13px Georgia;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-meta,.recognition-date{font:11px Arial;margin:5px;color:#4c5867}.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial;color:#27364a}.recognition-signature span{font-weight:400;margin-top:4px}.recognition-number{font:10px Arial,sans-serif;color:#6b5428;margin-top:7px;letter-spacing:.4px}.recognition-bottomline{margin-top:20px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
+        win.document.close();win.focus();setTimeout(()=>win.print(),350);
+        $("certificateStatus").textContent=(isReprint?"Reprinting ":"Saved and prepared ")+records.length+" certificate(s).";
     }
     function preview() {
         const recipients=selectedRecipients();
         if(!recipients.length){$("certificateStatus").textContent="Select or add at least one recipient.";return false;}
         saveConfig();
-        $("certificatePreviewList").innerHTML=recipients.map(certificateMarkup).join("");
+        $("certificatePreviewList").innerHTML=recipients.map(recipient=>certificateMarkup(recipient,"Assigned when saved")).join("");
         $("certificatePreviewArea").style.display="block";
-        $("certificateStatus").textContent="Preview created for "+recipients.length+" recipient(s).";
+        $("certificateStatus").textContent="Preview created for "+recipients.length+" recipient(s). Certificate numbers are assigned when you print.";
         return true;
     }
     $("certificatePreviewButton").addEventListener("click",preview);
     $("certificatePrintButton").addEventListener("click",()=>{
-        if(!preview())return;
-        const markup=$("certificatePreviewList").innerHTML;
-        const win=window.open("","_blank");
-        if(!win){$("certificateStatus").textContent="Allow pop-ups for TEACHWISE to print certificates.";return;}
-        win.document.open();
-        win.document.write('<!doctype html><html><head><title>Certificates of Recognition</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#27364a;margin:0}.recognition-certificate{width:100%;height:190mm;page-break-after:always;padding:6mm;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;color:#27364a}.recognition-frame{height:100%;padding:10mm 14mm 7mm;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}.recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}.recognition-topline,.recognition-bottomline{font:700 9px Arial;letter-spacing:3px;color:#916b25}.recognition-logo-row{width:100%;display:flex;align-items:center;justify-content:center;gap:28px;margin:5px 0}.recognition-logo{width:68px;height:68px;object-fit:contain}.recognition-header{width:100%;margin:5px 0 2px;line-height:1.3}.recognition-gov-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:1px}.recognition-department-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:3px}.recognition-division{font:italic 12px Georgia,serif;color:#40566f;margin-bottom:2px}.recognition-school{font:bold 19px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:.7px;margin:2px 0}.recognition-address{font:italic 10px Arial,sans-serif;color:#526173;margin-top:2px}.recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}.recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}.recognition-kicker{font:30px Georgia;color:#153d68;letter-spacing:2px;text-transform:uppercase}.recognition-subtitle{font:700 16px Arial;letter-spacing:5px;color:#a27725;margin:1px 0 12px}.recognition-award{font:14px Georgia;color:#3d4b5d;margin:7px}.recognition-student{font:bold 30px Georgia;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}.recognition-title{font:bold 20px Georgia;color:#9a7023;margin:5px}.recognition-message{font:13px Georgia;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-meta,.recognition-date{font:11px Arial;margin:5px;color:#4c5867}.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial;color:#27364a}.recognition-signature span{font-weight:400;margin-top:4px}.recognition-bottomline{margin-top:20px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
-        win.document.close(); win.focus(); setTimeout(()=>win.print(),350);
+        const recipients=selectedRecipients();if(!recipients.length){$("certificateStatus").textContent="Select or add at least one recipient.";return;}
+        saveConfig();
+        try {const records=createOrReuseRecords(recipients);renderRegistry();printRecords(records,false);}
+        catch(error){console.error("TEACHWISE certificate registry save:",error);$("certificateStatus").textContent="Could not save certificate records in this browser. Check available browser storage and try again.";}
     });
+    $("certificateRegistrySearch").addEventListener("input",renderRegistry);
+    renderRegistry();
     renderRosterChoices(); renderManualChoices(); updateRecipientStatus();
     document.querySelectorAll('.sidebar button[data-page="certificatePage"]').forEach(btn=>btn.addEventListener("click",renderRosterChoices));
 })();
