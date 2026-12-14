@@ -4020,12 +4020,17 @@ qbResetForm(); qbRender();
         const headerLength=Math.max(val("certificateHeaderLine1").length,val("certificateHeaderLine2").length,val("certificateSchool").length);
         const logoSize=headerLength>58?42:(headerLength>36?52:(logoCount>1?60:76));
         const govHeading=(val("certificateGovHeading")||"Republic of the Philippines • Department of Education").split(" • ");
-        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):"",strand?(track==="Junior High School"?"with a focus on "+strand:"specializing in "+strand):""].filter(Boolean);
+        const specializationIsAward=certificateAwardOptions.includes(strand);
+        const effectiveAward=specializationIsAward?strand:val("certificateAward");
+        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):""].filter(Boolean);
         const studentContext="As a "+contextParts.join(", ")+", you have demonstrated dedication and commendable scholastic performance.";
-        const awardLabel = val("certificateAward") === "Best in Subject"
+        const awardLabel = effectiveAward === "Best in Subject"
             ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
-            : (val("certificateAward") || "the stated recognition");
-        const citationTemplate=val("certificateMessage");
+            : (effectiveAward || "the stated recognition");
+        const currentCitation=val("certificateMessage");
+        const citationTemplate=specializationIsAward&&isGeneratedCitation(currentCitation)
+            ? (citationTemplates[effectiveAward]||defaultCitation)
+            : currentCitation;
         const citationValues={
             "{award}":awardLabel,
             "{averageClause}":val("certificateAverage")?", with a general average of "+val("certificateAverage"):"",
@@ -4058,7 +4063,13 @@ qbResetForm(); qbRender();
         recipients.forEach(recipient=>{
             const match=records.find(record=>String(record.recipient?.name||"").trim().toLowerCase()===recipient.name.trim().toLowerCase()&&String(record.details?.certificateAward||"")===String(details.certificateAward||"")&&String(record.details?.certificateSchoolYear||"")===String(details.certificateSchoolYear||"")&&String(record.details?.certificateDate||"")===String(issuedDate||""));
             if(match){created.push(match);return;}
-            const record={certificateNumber:nextCertificateNumber(records,issuedDate),recipient:{...recipient},details:{...details},logos:{1:logos[1]||"",2:logos[2]||""},issuedAt:new Date().toISOString()};
+            const recipientAward=certificateAwardOptions.includes(recipient.strand)?recipient.strand:"";
+            const recordDetails={...details};
+            if(recipientAward){
+                recordDetails.certificateAward=recipientAward;
+                if(isGeneratedCitation(recordDetails.certificateMessage||"")) recordDetails.certificateMessage=citationTemplates[recipientAward]||defaultCitation;
+            }
+            const record={certificateNumber:nextCertificateNumber(records,issuedDate),recipient:{...recipient},details:recordDetails,logos:{1:logos[1]||"",2:logos[2]||""},issuedAt:new Date().toISOString()};
             records.push(record);created.push(record);
         });
         writeRegistry(records.slice(-200));return created;
