@@ -3790,11 +3790,28 @@ qbResetForm(); qbRender();
                 $("certificateStatus").textContent = "Each logo must be 2 MB or smaller.";
                 event.target.value = ""; return;
             }
-            (async () => {
-                const input = event.target;
-                input.disabled = true;
-                logosProcessing++;
-                $("certificateStatus").textContent = "Preparing AI background removal for Logo " + index + "...";
+            const input = event.target;
+            input.disabled = true;
+            logosProcessing++;
+            $("certificateStatus").textContent = "Loading Logo " + index + "...";
+            const originalReader = new FileReader();
+            originalReader.onerror = () => {
+                input.disabled = false;
+                logosProcessing = Math.max(0, logosProcessing - 1);
+                $("certificateStatus").textContent = "Could not read the logo file. Please try again.";
+            };
+            originalReader.onload = async () => {
+                // Display and save the original immediately. Background removal is an enhancement,
+                // never a requirement for the logo to appear on the certificate.
+                logos[index] = String(originalReader.result || "");
+                renderLogo(index);
+                try {
+                    await storeLogo(index, logos[index]);
+                    $("certificateStatus").textContent = "Logo " + index + " is visible and saved. Preparing transparent version...";
+                } catch (error) {
+                    console.warn("TEACHWISE logo storage:", error);
+                    $("certificateStatus").textContent = "Logo " + index + " is visible for this session; browser storage could not save it.";
+                }
                 try {
                     if (!window.teachwiseBgRemovalLoader) {
                         window.teachwiseBgRemovalLoader = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.6/+esm")
@@ -3806,56 +3823,36 @@ qbResetForm(); qbRender();
                         output: { format: "image/png", quality: 1 },
                         progress: (stage, current, total) => {
                             const percent = total ? Math.round(current / total * 100) : 0;
-                            $("certificateStatus").textContent = "Removing Logo " + index + " background... " + percent + "%";
+                            $("certificateStatus").textContent = "Logo " + index + " is visible. Removing background... " + percent + "%";
                         }
                     });
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        logos[index] = String(reader.result || "");
-                        storeLogo(index, logos[index]).then(() => {
-                            renderLogo(index);
-                            $("certificateStatus").textContent = "Logo " + index + " is ready and saved.";
-                        }).catch(error => {
-                            console.error("TEACHWISE logo storage:", error);
-                            renderLogo(index);
-                            $("certificateStatus").textContent = "Logo is ready for this session, but browser storage is unavailable. Keep this tab open to use it.";
-                        }).finally(() => {
-                            input.disabled = false;
-                            logosProcessing = Math.max(0, logosProcessing - 1);
-                        });
+                    const transparentReader = new FileReader();
+                    transparentReader.onerror = () => {
+                        $("certificateStatus").textContent = "Logo " + index + " is visible. Transparent version could not be prepared.";
                     };
-                    reader.onerror = () => {
-                        $("certificateStatus").textContent = "Could not prepare the transparent logo. Please try again.";
-                        input.disabled = false;
-                        logosProcessing = Math.max(0, logosProcessing - 1);
+                    transparentReader.onload = async () => {
+                        const transparentData = String(transparentReader.result || "");
+                        if (!transparentData) return;
+                        logos[index] = transparentData;
+                        renderLogo(index);
+                        try {
+                            await storeLogo(index, transparentData);
+                            $("certificateStatus").textContent = "Logo " + index + " is visible, background removed, and saved.";
+                        } catch (error) {
+                            console.warn("TEACHWISE transparent logo storage:", error);
+                            $("certificateStatus").textContent = "Transparent logo is visible for this session but could not be saved.";
+                        }
                     };
-                    reader.readAsDataURL(transparentBlob);
+                    transparentReader.readAsDataURL(transparentBlob);
                 } catch (error) {
-                    console.error("TEACHWISE logo background removal:", error);
-                    $("certificateStatus").textContent = "Automatic background removal failed. The original logo will be used instead.";
-                    const fallbackReader = new FileReader();
-                    fallbackReader.onload = () => {
-                        logos[index] = String(fallbackReader.result || "");
-                        storeLogo(index, logos[index]).then(() => {
-                            renderLogo(index);
-                            $("certificateStatus").textContent = "Original logo saved and ready to use.";
-                        }).catch(storageError => {
-                            console.error("TEACHWISE original logo storage:", storageError);
-                            renderLogo(index);
-                            $("certificateStatus").textContent = "Original logo is ready for this session, but browser storage is unavailable.";
-                        }).finally(() => {
-                            input.disabled = false;
-                            logosProcessing = Math.max(0, logosProcessing - 1);
-                        });
-                    };
-                    fallbackReader.onerror = () => {
-                        input.disabled = false;
-                        logosProcessing = Math.max(0, logosProcessing - 1);
-                        $("certificateStatus").textContent = "Could not read the logo file. Please try again.";
-                    };
-                    fallbackReader.readAsDataURL(file);
+                    console.warn("TEACHWISE logo background removal:", error);
+                    $("certificateStatus").textContent = "Logo " + index + " is visible and saved. Automatic background removal was unavailable; the original logo will be used.";
+                } finally {
+                    input.disabled = false;
+                    logosProcessing = Math.max(0, logosProcessing - 1);
                 }
-            })();
+            };
+            originalReader.readAsDataURL(file);
         });
         $("certificateLogoRemove" + index).addEventListener("click", () => {
             logos[index] = "";
