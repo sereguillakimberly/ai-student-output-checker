@@ -190,6 +190,132 @@ app.post("/transcribe", requireTeacherAccess, upload.single("image"), async (req
 });
 
 
+
+// PLAGIARISM CHECKER — independent of grading and answer-sheet allowance.
+function plagiarismTokens(value) {
+    return String(value || "").toLowerCase().normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9']+/g) || [];
+}
+function plagiarismSimilarity(left, right) {
+    const a = plagiarismTokens(left), b = plagiarismTokens(right);
+    if (a.length < 3 || b.length < 3) return 0;
+    const shingles = tokens => {
+        const set = new Set();
+        for (let i = 0; i <= tokens.length - 4; i++) set.add(tokens.slice(i, i + 4).join(" "));
+        return set;
+    };
+    const aa = shingles(a), bb = shingles(b);
+    if (!aa.size || !bb.size) return 0;
+    let common = 0;
+    for (const item of aa) if (bb.has(item)) common++;
+    return Math.round((common / (aa.size + bb.size - common)) * 100);
+}
+function plagiarismQueries(text) {
+    const sentences = String(text).replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)
+        .map(s => s.trim()).filter(s => plagiarismTokens(s).length >= 5);
+    const candidates = sentences.length ? sentences : [String(text).trim()];
+    const unique = [];
+    for (const sentence of candidates) {
+        const phrase = sentence.length > 220 ? sentence.slice(0, 220) : sentence;
+        if (!unique.some(item => item.toLowerCase() === phrase.toLowerCase())) unique.push(phrase);
+        if (unique.length === 3) break;
+    }
+    return unique.map(phrase => '"' + phrase.replace(/"/g, "") + '"');
+}
+const plagiarismUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 8 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        if (["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) cb(null, true);
+        else cb(new Error("Upload a JPG, PNG, or WEBP poster/infographic image."));
+    }
+});
+app.post("/plagiarism-check", requireTeacherAccess, plagiarismUpload.single("image"), async (req, res) => {
+    try {
+        if (!process.env.TAVILY_API_KEY) {
+            return res.status(503).json({ error: "Public-web plagiarism search is not configured yet. Add TAVILY_API_KEY to the TEACHWISE Render environment variables." });
+        }
+        const outputType = String(req.body.outputType || "").toLowerCase();
+        if (!["poster", "slogan", "infographic", "essay"].includes(outputType)) {
+            return res.status(400).json({ error: "Choose poster, slogan, infographic, or essay." });
+        }
+        let submission = typeof req.body.text === "string" ? req.body.text.trim() : "";
+        let extractionMethod = "typed text";
+        if (req.file) {
+            const vision = await ai.models.generateContent({
+                model: MODEL,
+                contents: [{ role: "user", parts: [
+                    { text: "Transcribe all readable text from this student " + outputType + ". Preserve original language and wording. Do not summarize, translate, correct, or add commentary. Return only the text visible in the image." },
+                    { inlineData: { mimeType: req.file.mimetype, data: req.file.buffer.toString("base64") } }
+                ] }]
+            });
+            submission = String(vision.text || "").trim();
+            extractionMethod = "image text extraction";
+        }
+        if (!submission || submission.length < 12) {
+            return res.status(400).json({ error: "Enter the student's text or upload a clear poster/infographic image containing readable text." });
+        }
+        if (submission.length > 12000) return res.status(400).json({ error: "The extracted/submitted text is too long. Limit it to 12,000 characters." });
+
+        const queries = plagiarismQueries(submission);
+        const searchResults = await Promise.all(queries.map(async query => {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 25000);
+            try {
+                const response = await fetch("https://api.tavily.com/search", {
+                    method: "POST",
+                    headers: { "Authorization": "Bearer " + process.env.TAVILY_API_KEY, "Content-Type": "application/json" },
+                    body: JSON.stringify({ query, search_depth: "basic", max_results: 5, include_answer: false, include_raw_content: false, country: "philippines" }),
+                    signal: controller.signal
+                });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    const error = new Error(payload.detail || payload.message || "The public-web search provider returned an error.");
+                    error.status = response.status;
+                    throw error;
+                }
+                return Array.isArray(payload.results) ? payload.results : [];
+            } finally { clearTimeout(timeout); }
+        }));
+        const sourceMap = new Map();
+        for (const result of searchResults.flat()) {
+            if (!result || !result.url) continue;
+            const prior = sourceMap.get(result.url);
+            const content = String(result.content || "");
+            const score = plagiarismSimilarity(submission, content);
+            if (!prior || score > prior.similarity) sourceMap.set(result.url, {
+                title: String(result.title || "Web source").slice(0, 300),
+                url: result.url,
+                snippet: content.slice(0, 1200),
+                similarity: score
+            });
+        }
+        const sources = [...sourceMap.values()].sort((a, b) => b.similarity - a.similarity).slice(0, 10);
+        const bestMatch = sources.reduce((max, source) => Math.max(max, source.similarity), 0);
+        const referenceText = typeof req.body.referenceText === "string" ? req.body.referenceText.trim().slice(0, 12000) : "";
+        const referenceSimilarity = referenceText ? plagiarismSimilarity(submission, referenceText) : null;
+        const matchingSources = sources.filter(source => source.similarity > 0);
+        res.json({
+            outputType, extractedText: submission, extractionMethod,
+            onlineSimilarity: bestMatch,
+            referenceSimilarity,
+            searchedQueries: queries.length,
+            sources: matchingSources,
+            checkedAt: new Date().toISOString(),
+            note: "This is an indicative comparison of accessible public-web search snippets, not a definitive plagiarism determination. Search engines may miss sources, and similarity can reflect common phrases, quotations, or properly cited material."
+        });
+    } catch (error) {
+        console.error("Plagiarism check failed:", { message: error.message, status: error.status || null });
+        const status = Number(error.status);
+        const message = error.name === "AbortError" ? "The public-web search timed out. Please try again." :
+            status === 401 || status === 403 ? "Tavily could not authorize the request. Check the TAVILY_API_KEY in Render." :
+            status === 429 ? "The Tavily free search allowance or rate limit has been reached. Please try again later." :
+            status === 432 || status === 433 ? "Tavily rejected the request because of account or usage limits. Check your Tavily dashboard." :
+            "The plagiarism check could not be completed. Please try again.";
+        res.status([400,401,403,429,432,433,500,502,503,504].includes(status) ? status : 500).json({ error: message });
+    }
+});
+
 // AI TEACHER ASSISTANT — creates teacher resources without consuming answer-sheet credits.
 app.post("/teacher-assistant", requireTeacherAccess, async (req, res) => {
     try {
