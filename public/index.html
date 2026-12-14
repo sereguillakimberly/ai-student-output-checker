@@ -3957,7 +3957,7 @@ qbResetForm(); qbRender();
         const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?("in the "+track+" track"):"",strand?("specializing in "+strand):""].filter(Boolean);
         const studentContext="As a "+contextParts.join(", ")+", you have demonstrated dedication and commendable scholastic performance.";
         const awardLabel = val("certificateAward") === "Best in Subject"
-            ? (val("certificateSubjectName") ? "Best in Subject – " + val("certificateSubjectName") : "Best in Subject")
+            ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
             : (val("certificateAward") || "the stated recognition");
         const citationText=val("certificateMessage").replaceAll("{award}",awardLabel).replace("{averageClause}",val("certificateAverage")?", with a general average of "+val("certificateAverage"):"").replace("{periodClause}",val("certificatePeriod")?" during the "+val("certificatePeriod"):"").replace("{schoolYearClause}",val("certificateSchoolYear")?", School Year "+val("certificateSchoolYear"):"");
         const dateSentence=date?"This recognition is conferred on "+date+".":"";
@@ -3996,7 +3996,10 @@ qbResetForm(); qbRender();
         if(!records.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=6;cell.textContent=query?"No matching certificate records.":"No certificate records yet.";row.appendChild(cell);host.appendChild(row);}
         else records.forEach(record=>{
             const row=document.createElement("tr");
-            [record.certificateNumber,record.recipient?.name,record.details?.certificateAward,record.details?.certificateDate,record.details?.certificateSchoolYear].forEach(value=>{const cell=document.createElement("td");cell.textContent=value||"—";row.appendChild(cell);});
+            const savedAward = record.details?.certificateAward === "Best in Subject" && record.details?.certificateSubjectName
+                ? "Best in " + record.details.certificateSubjectName
+                : record.details?.certificateAward;
+            [record.certificateNumber,record.recipient?.name,savedAward,record.details?.certificateDate,record.details?.certificateSchoolYear].forEach(value=>{const cell=document.createElement("td");cell.textContent=value||"—";row.appendChild(cell);});
             const actionCell=document.createElement("td"),downloadButton=document.createElement("button"),reprintButton=document.createElement("button");downloadButton.type="button";downloadButton.className="action secondary";downloadButton.textContent="DOWNLOAD PDF";downloadButton.addEventListener("click",()=>printRecords([record],true,"Download"));reprintButton.type="button";reprintButton.className="action secondary";reprintButton.textContent="REPRINT";reprintButton.addEventListener("click",()=>printRecords([record],true,"Reprint"));actionCell.append(downloadButton,reprintButton);row.appendChild(actionCell);host.appendChild(row);
         });
         $("certificateRegistryStatus").textContent=all.length+" saved certificate record(s). The most recent 200 are retained in this browser.";
