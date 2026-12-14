@@ -882,7 +882,7 @@ header { position:relative; padding-right:190px; }
     <button data-page="questionBankPage">🗂️ Question Bank & Exam Builder</button>
     <button data-page="teacherProfilePage">👤 Teacher Profile</button>
     <button data-page="rosterPage">👩‍🎓 Student Roster</button>
-    <button type="button" data-page="certificatePage">🏅 Certificates of Recognition</button>
+    <button data-page="certificatePage">🏅 Certificates of Recognition</button>
 </nav>
 
 <main>
@@ -1321,7 +1321,6 @@ header { position:relative; padding-right:190px; }
 .recognition-award{font:14px Georgia,serif;color:#3d4b5d;margin:7px}
 .recognition-student{font:bold 30px Georgia,serif;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}
 .recognition-title{font:bold 20px Georgia,serif;color:#9a7023;margin:5px}
-.recognition-highlight{font-weight:700;background:#f5e7b8;color:#173b64;padding:1px 4px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .recognition-message{font:13px Georgia,serif;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}
 .recognition-meta{font:12px Georgia,serif;max-width:86%;line-height:1.45;margin:7px auto;color:#4c5867;text-align:center}
 .recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}
@@ -4026,8 +4025,8 @@ qbResetForm(); qbRender();
         const shsSpecialization=track!=="Junior High School"&&strand
             ? "with a specialization in "+strand.replace(/^Specialized in /i,"")
             : "";
-        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):""].filter(Boolean);
-        const studentContextHtml="As a "+contextParts.map(escapeHtml).join(", ")+(shsSpecialization?", <strong class="recognition-highlight">"+escapeHtml(shsSpecialization)+"</strong>":"")+", you have demonstrated dedication and commendable scholastic performance.";
+        const contextParts=[grade?(grade+" student"):"student",section?("of "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"in the "+track+" track"):"",shsSpecialization].filter(Boolean);
+        const studentContext="As a "+contextParts.join(", ")+", you have demonstrated dedication and commendable scholastic performance.";
         const awardLabel = effectiveAward === "Best in Subject"
             ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
             : (effectiveAward || "the stated recognition");
@@ -4044,14 +4043,13 @@ qbResetForm(); qbRender();
         const citationTextHtml=citationTemplate.split(/(\{award\}|\{averageClause\}|\{periodClause\}|\{schoolYearClause\})/g).map(part=>{
             if(Object.prototype.hasOwnProperty.call(citationValues,part)){
                 const value=citationValues[part];
-                if(!value)return "";
-                return part==="{award}"?'<strong class="recognition-highlight">'+escapeHtml(value)+'</strong>':'<strong>'+escapeHtml(value)+'</strong>';
+                return value?'<strong>'+escapeHtml(value)+'</strong>':"";
             }
             return escapeHtml(part);
         }).join("");
         const dateSentence=date?"This recognition is conferred on "+date+".":"";
 
-        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-logo-row">'+[1,2].map(index=>'<div class="recognition-logo-slot" data-logo-position="'+index+'">'+(logos[index]?'<img class="recognition-logo" width="'+logoSize+'" height="'+logoSize+'" style="width:'+logoSize+'px;height:'+logoSize+'px;max-width:'+logoSize+'px;max-height:'+logoSize+'px;object-fit:contain;display:block" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">':'')+'</div>').join("")+'</div><div class="recognition-header"><div class="recognition-gov-heading">'+escapeHtml(govHeading[0]||"Republic of the Philippines")+'</div><div class="recognition-department-heading">'+escapeHtml(govHeading.slice(1).join(" ")||"Department of Education")+'</div><div class="recognition-division">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-address">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div>'+(certificateNumber?'<div class="recognition-number">Certificate No. '+escapeHtml(certificateNumber)+'</div>':'')+'<div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(awardLabel)+'</div><p class="recognition-message">'+citationTextHtml+" "+studentContextHtml+" "+escapeHtml(dateSentence)+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
+        return '<article class="recognition-certificate"><div class="recognition-frame"><div class="recognition-logo-row">'+[1,2].map(index=>'<div class="recognition-logo-slot" data-logo-position="'+index+'">'+(logos[index]?'<img class="recognition-logo" width="'+logoSize+'" height="'+logoSize+'" style="width:'+logoSize+'px;height:'+logoSize+'px;max-width:'+logoSize+'px;max-height:'+logoSize+'px;object-fit:contain;display:block" src="'+escapeHtml(logos[index])+'" alt="School logo '+index+'">':'')+'</div>').join("")+'</div><div class="recognition-header"><div class="recognition-gov-heading">'+escapeHtml(govHeading[0]||"Republic of the Philippines")+'</div><div class="recognition-department-heading">'+escapeHtml(govHeading.slice(1).join(" ")||"Department of Education")+'</div><div class="recognition-division">'+escapeHtml(val("certificateHeaderLine1"))+'</div><div class="recognition-school">'+escapeHtml(val("certificateSchool"))+'</div><div class="recognition-address">'+escapeHtml(val("certificateHeaderLine2"))+'</div></div>'+(certificateNumber?'<div class="recognition-number">Certificate No. '+escapeHtml(certificateNumber)+'</div>':'')+'<div class="recognition-divider"><span>✦</span></div><div class="recognition-kicker">CERTIFICATE</div><div class="recognition-subtitle">OF RECOGNITION</div><div class="recognition-award">is proudly presented to</div><div class="recognition-student">'+escapeHtml(recipient.name)+'</div><div class="recognition-title">'+escapeHtml(awardLabel)+'</div><p class="recognition-message">'+citationTextHtml+" "+escapeHtml([studentContext,dateSentence].filter(Boolean).join(" "))+'</p><div class="recognition-signature"><div><strong>'+escapeHtml(val("certificateSignatory"))+'</strong><span>'+escapeHtml(val("certificateDesignation"))+'</span></div>'+(val("certificateClassAdviser")?'<div><strong>'+escapeHtml(val("certificateClassAdviser"))+'</strong><span>'+escapeHtml(val("certificateClassAdviserDesignation")||"Class Adviser")+'</span></div>':"")+'</div><div class="recognition-bottomline">EXCELLENCE  •  EFFORT  •  ACHIEVEMENT</div></div></article>';
     }
     function readRegistry() {
         try { const data=JSON.parse(localStorage.getItem(registryKey())||"[]"); return Array.isArray(data)?data:[]; } catch { return []; }
@@ -4105,7 +4103,7 @@ qbResetForm(); qbRender();
         if(!win){$("certificateStatus").textContent="Allow pop-ups for TEACHWISE to print certificates.";return;}
         win.document.open();
         const pdfTitle="TEACHWISE Certificates of Recognition";
-        win.document.write('<!doctype html><html><head><title>'+pdfTitle+'</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#27364a;margin:0}.recognition-certificate{width:100%;height:190mm;page-break-after:always;padding:6mm;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;color:#27364a}.recognition-frame{height:100%;padding:10mm 14mm 7mm;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}.recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}.recognition-topline,.recognition-bottomline{font:700 9px Arial;letter-spacing:3px;color:#916b25}.recognition-logo-row{width:100%;height:76px;min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:0;margin:5px 0;overflow:visible}.recognition-logo-slot{width:50%;height:76px;flex:0 0 50%;display:flex;align-items:center;min-width:0}.recognition-logo-slot:first-child{justify-content:flex-start}.recognition-logo-slot:last-child{justify-content:flex-end}.recognition-logo{display:block;width:76px;height:76px;max-width:76px;max-height:76px;object-fit:contain;object-position:center}.recognition-header{width:100%;margin:5px 0 2px;line-height:1.3}.recognition-gov-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:1px}.recognition-department-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:3px}.recognition-division{font:italic 12px Georgia,serif;color:#40566f;margin-bottom:2px}.recognition-school{font:bold 19px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:.7px;margin:2px 0}.recognition-address{font:italic 10px Arial,sans-serif;color:#526173;margin-top:2px}.recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}.recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}.recognition-kicker{font:30px Georgia;color:#153d68;letter-spacing:2px;text-transform:uppercase}.recognition-subtitle{font:700 16px Arial;letter-spacing:5px;color:#a27725;margin:1px 0 12px}.recognition-award{font:14px Georgia;color:#3d4b5d;margin:7px}.recognition-student{font:bold 30px Georgia;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}.recognition-title{font:bold 20px Georgia;color:#9a7023;margin:5px}.recognition-highlight{font-weight:700;background:#f5e7b8;color:#173b64;padding:1px 4px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.recognition-message{font:13px Georgia;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-meta{font:12px Georgia,serif;max-width:86%;line-height:1.45;margin:7px auto;color:#4c5867;text-align:center}.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial;color:#27364a}.recognition-signature span{font-weight:400;margin-top:4px}.recognition-number{font:10px Arial,sans-serif;color:#6b5428;margin-top:7px;letter-spacing:.4px}.recognition-bottomline{margin-top:20px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
+        win.document.write('<!doctype html><html><head><title>'+pdfTitle+'</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Georgia,serif;color:#27364a;margin:0}.recognition-certificate{width:100%;height:190mm;page-break-after:always;padding:6mm;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;color:#27364a}.recognition-frame{height:100%;padding:10mm 14mm 7mm;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}.recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}.recognition-topline,.recognition-bottomline{font:700 9px Arial;letter-spacing:3px;color:#916b25}.recognition-logo-row{width:100%;height:76px;min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:0;margin:5px 0;overflow:visible}.recognition-logo-slot{width:50%;height:76px;flex:0 0 50%;display:flex;align-items:center;min-width:0}.recognition-logo-slot:first-child{justify-content:flex-start}.recognition-logo-slot:last-child{justify-content:flex-end}.recognition-logo{display:block;width:76px;height:76px;max-width:76px;max-height:76px;object-fit:contain;object-position:center}.recognition-header{width:100%;margin:5px 0 2px;line-height:1.3}.recognition-gov-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:1px}.recognition-department-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:3px}.recognition-division{font:italic 12px Georgia,serif;color:#40566f;margin-bottom:2px}.recognition-school{font:bold 19px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:.7px;margin:2px 0}.recognition-address{font:italic 10px Arial,sans-serif;color:#526173;margin-top:2px}.recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}.recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}.recognition-kicker{font:30px Georgia;color:#153d68;letter-spacing:2px;text-transform:uppercase}.recognition-subtitle{font:700 16px Arial;letter-spacing:5px;color:#a27725;margin:1px 0 12px}.recognition-award{font:14px Georgia;color:#3d4b5d;margin:7px}.recognition-student{font:bold 30px Georgia;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}.recognition-title{font:bold 20px Georgia;color:#9a7023;margin:5px}.recognition-message{font:13px Georgia;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-meta{font:12px Georgia,serif;max-width:86%;line-height:1.45;margin:7px auto;color:#4c5867;text-align:center}.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}.recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial;color:#27364a}.recognition-signature span{font-weight:400;margin-top:4px}.recognition-number{font:10px Arial,sans-serif;color:#6b5428;margin-top:7px;letter-spacing:.4px}.recognition-bottomline{margin-top:20px}@media print{.recognition-certificate:last-child{page-break-after:auto}}</style></head><body>'+markup+'</body></html>');
         win.document.close();
         const printWhenReady = () => {
             const images = Array.from(win.document.images);
@@ -4146,34 +4144,6 @@ qbResetForm(); qbRender();
     renderRegistry();
     renderRosterChoices(); renderManualChoices(); updateRecipientStatus();
     document.querySelectorAll('.sidebar button[data-page="certificatePage"]').forEach(btn=>btn.addEventListener("click",renderRosterChoices));
-})();
-</script>
-
-<script>
-/* Dedicated, defensive navigation for Certificates of Recognition. */
-(() => {
-    const openCertificatesPage = (event) => {
-        const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
-        const button = target && target.closest('button[data-page="certificatePage"]');
-        if (!button) return;
-        event.preventDefault();
-
-        const page = document.getElementById("certificatePage");
-        if (!page) {
-            console.error("TEACHWISE: certificatePage section is missing from the document.");
-            return;
-        }
-
-        document.querySelectorAll(".page.active").forEach(activePage => activePage.classList.remove("active"));
-        page.classList.add("active");
-        document.querySelectorAll(".sidebar button[data-page]").forEach(nav => {
-            nav.classList.toggle("active", nav.dataset.page === "certificatePage");
-            nav.setAttribute("aria-current", nav.dataset.page === "certificatePage" ? "page" : "false");
-        });
-        page.scrollIntoView({ behavior: "auto", block: "start" });
-    };
-
-    document.addEventListener("click", openCertificatesPage, true);
 })();
 </script>
 
