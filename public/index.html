@@ -3878,24 +3878,23 @@ qbResetForm(); qbRender();
     fields.forEach(id => { if (saved[id] && $(id)) $(id).value = saved[id]; });
     if (!$( "certificateGovHeading" ).value) $( "certificateGovHeading" ).value = "Republic of the Philippines • Department of Education";
     const citationTemplates = {
-        "Academic Excellence": "In recognition of your exceptional academic achievement, consistent diligence, and commitment to excellence, you are hereby conferred the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
-        
-        "Outstanding Performance": "In recognition of your outstanding performance, commendable effort, and exemplary accomplishment, this distinction of {award}{periodClause}{schoolYearClause} is hereby conferred upon you.",
-        "Most Improved Student": "In recognition of your remarkable progress, perseverance, and dedication to continuous learning, you are hereby honored as {award}{periodClause}{schoolYearClause}.",
-        "Best in Subject": "In recognition of your excellent mastery and understanding of the subject, as demonstrated through your consistent effort and achievement, you are hereby recognized as {award}{periodClause}{schoolYearClause}.",
-        "Leadership Award": "In recognition of your exemplary leadership, initiative, responsibility, and positive influence on your peers and school community, you are hereby conferred the {award}{periodClause}{schoolYearClause}.",
-        "Perfect Attendance": "In recognition of your consistent attendance, punctuality, and commendable commitment to your learning responsibilities throughout the stated period, you are hereby awarded {award}{periodClause}{schoolYearClause}.",
-        "Special Recognition": "In recognition of your noteworthy contribution, commendable dedication, and meaningful accomplishment, you are hereby granted {award}{periodClause}{schoolYearClause}.",
-        "Certificate of Recognition": "In recognition of your valuable contribution, dedication, and commendable participation in school activities and endeavors, this {award}{periodClause}{schoolYearClause} is respectfully conferred upon you.",
-        "With Honors": "In recognition of your commendable academic achievement, diligence, and consistent commitment to learning, you are hereby awarded the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
-        "With High Honors": "In recognition of your excellent academic achievement, perseverance, and sustained dedication to your studies, you are hereby awarded the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
-        "With Highest Honors": "In recognition of your exemplary academic excellence, exceptional perseverance, and outstanding dedication to learning, you are hereby awarded the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
-        "Exemplary Character Award": "In recognition of your integrity, respectfulness, responsibility, and consistent demonstration of positive values, you are hereby conferred the {award}{periodClause}{schoolYearClause}.",
-        "Outstanding in Sports": "In recognition of your athletic ability, sportsmanship, discipline, and outstanding contribution to school sports, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
-        "Outstanding in Arts and Culture": "In recognition of your creativity, artistic talent, cultural appreciation, and valuable contribution to school activities, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
-        "Outstanding in Campus Journalism": "In recognition of your journalistic skill, responsible communication, dedication, and contribution to campus journalism, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
-        "Outstanding in Science and Technology": "In recognition of your curiosity, innovation, problem-solving ability, and meaningful contribution to science and technology activities, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
-        "Outstanding in Community Service": "In recognition of your compassion, volunteerism, initiative, and meaningful service to the school and community, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
+        "Academic Excellence": "In recognition of your strong academic performance and consistent effort, you are hereby recognized for {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "Outstanding Performance": "In recognition of the quality and consistency of your work, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Most Improved Student": "In recognition of your significant progress and perseverance in learning, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Best in Subject": "In recognition of your knowledge and achievement in the subject, you are hereby recognized as {award}{periodClause}{schoolYearClause}.",
+        "Leadership Award": "In recognition of your responsible leadership and positive contribution to the school community, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Perfect Attendance": "In recognition of your consistent attendance and punctuality, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Special Recognition": "In recognition of your notable contribution or accomplishment, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Certificate of Recognition": "In recognition of your meaningful participation and contribution to school activities, this certificate is awarded for {award}{periodClause}{schoolYearClause}.",
+        "With Honors": "In recognition of your commendable academic performance, you are hereby awarded {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "With High Honors": "In recognition of your excellent academic performance, you are hereby awarded {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "With Highest Honors": "In recognition of your outstanding academic performance, you are hereby awarded {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "Exemplary Character Award": "In recognition of your integrity, respect, and responsible conduct, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Outstanding in Sports": "In recognition of your athletic skill, discipline, and sportsmanship, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Outstanding in Arts and Culture": "In recognition of your creativity and contribution to arts and culture, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Outstanding in Campus Journalism": "In recognition of your journalistic skills and responsible contribution to campus journalism, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Outstanding in Science and Technology": "In recognition of your innovation and contribution to science and technology, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
+        "Outstanding in Community Service": "In recognition of your volunteerism and service to the school or community, you are hereby recognized for {award}{periodClause}{schoolYearClause}.",
     };
     const defaultCitation = "In recognition of your outstanding academic achievement, you are hereby awarded the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.";
     const legacyCitations = [
@@ -4026,7 +4025,7 @@ qbResetForm(); qbRender();
             ? "with a specialization in "+strand.replace(/^Specialized in /i,"")
             : "";
         const contextParts=[grade?(grade+" student"):"student",section?("in Section "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"under the "+track+" track"):""];
-        const studentContextHtml="As a "+contextParts.map(escapeHtml).join(" ")+(shsSpecialization?", specializing in <strong class=\"recognition-specialization\">"+escapeHtml(strand.replace(/^Specialized in /i,""))+"</strong>":"")+", you have demonstrated dedication and commendable scholastic performance.";
+        const studentContextHtml="You are a "+contextParts.map(escapeHtml).join(" ")+(shsSpecialization?", specializing in <strong class=\"recognition-specialization\">"+escapeHtml(strand.replace(/^Specialized in /i,""))+"</strong>":"")+".";
         const awardLabel = effectiveAward === "Best in Subject"
             ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
             : (effectiveAward || "the stated recognition");
