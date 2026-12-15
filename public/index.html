@@ -4187,7 +4187,7 @@ qbResetForm(); qbRender();
     }
     $("certificatePreviewButton").addEventListener("click",preview);
     $("certificatePrintButton").textContent="SAVE SELECTED CERTIFICATES AS PDF";
-    $("certificatePrintButton").addEventListener("click",()=>{
+    $("certificatePrintButton").addEventListener("click",async()=>{
         if (logosProcessing) { $("certificateStatus").textContent = "Please wait until logo processing is complete before printing."; return; }
         const recipients=selectedRecipients();if(!recipients.length){$("certificateStatus").textContent="Select or add at least one recipient.";return;}
         saveConfig();
