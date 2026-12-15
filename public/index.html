@@ -4036,7 +4036,7 @@ qbResetForm(); qbRender();
         const strand=recipient.strand||val("certificateStrand");
         const logoCount=[1,2].filter(index=>!!logos[index]).length;
         const headerLength=Math.max(val("certificateHeaderLine1").length,val("certificateHeaderLine2").length,val("certificateSchool").length);
-        const logoSize=headerLength>58?42:(headerLength>36?52:(logoCount>1?60:76));
+        const logoSize=headerLength>58?56:(headerLength>36?62:(logoCount>1?66:72));
         const govHeading=(val("certificateGovHeading")||"Republic of the Philippines • Department of Education").split(" • ");
         const specializationIsAward=track==="Junior High School"&&certificateAwardOptions.includes(strand);
         const effectiveAward=specializationIsAward?strand:val("certificateAward");
