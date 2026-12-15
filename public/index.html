@@ -1305,32 +1305,32 @@ header { position:relative; padding-right:190px; }
 <section id="reportsPage" class="page"><h2>Custom Assessment Reports</h2><div class="card no-print"><div class="grid-two"><div><label>School</label><input id="reportSchool"></div><div><label>Teacher</label><input id="reportTeacher"></div><div><label>Subject</label><input id="reportSubject"></div><div><label>Grade Level</label><input id="reportGrade"></div><div><label>From</label><input id="reportFrom" type="date"></div><div><label>To</label><input id="reportTo" type="date"></div></div><button type="button" class="action" id="runReportButton">GENERATE REPORT</button><button type="button" class="action secondary" id="exportReportButton">EXPORT CSV</button><button type="button" class="action secondary" id="printReportSummaryButton">PRINT REPORT</button></div><div class="card" id="reportPrintArea"><h3>Assessment Summary</h3><p id="reportMeta"></p><div class="stats"><div class="card"><div class="muted">Assessments</div><div class="stat-number" id="reportCount">0</div></div><div class="card"><div class="muted">Average Score</div><div class="stat-number" id="reportAverage">0%</div></div><div class="card"><div class="muted">Highest Score</div><div class="stat-number" id="reportHighest">0%</div></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>School</th><th>Teacher</th><th>Student</th><th>Grade</th><th>Subject</th><th>Category</th><th>Score</th></tr></thead><tbody id="reportTable"></tbody></table></div></div></section>
 <style id="teachwiseCertificateDesign">
 .recognition-certificate{box-sizing:border-box;width:100%;min-height:560px;aspect-ratio:1.414/1;padding:18px;background:linear-gradient(135deg,#0b2d57,#174b7b 48%,#0b2d57);border:5px solid #d5ad45;box-shadow:inset 0 0 0 3px #f4d77e;margin:14px auto;color:#27364a;font-family:Georgia,serif}
-.recognition-frame{position:relative;min-height:510px;height:100%;box-sizing:border-box;padding:34px 42px 24px;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.recognition-frame{position:relative;min-height:510px;height:100%;box-sizing:border-box;padding:34px 42px 24px;text-align:center;background:radial-gradient(ellipse at center,#fffdf1 0%,#fff6d7 72%,#f4e4b5 100%);border:2px solid #c99b35;outline:1px solid #fff0b8;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center}.recognition-frame>*{box-sizing:border-box;text-align:center;max-width:100%}
 .recognition-frame:before,.recognition-frame:after{content:"✦  ✧  ✦";position:absolute;color:#b4862e;letter-spacing:12px;font-size:19px;left:0;right:0}
 .recognition-frame:before{top:12px}.recognition-frame:after{bottom:10px}
 .recognition-topline,.recognition-bottomline{font:700 9px Arial,sans-serif;letter-spacing:3px;color:#916b25}
 .recognition-logo-row{width:100%;height:76px;display:flex;align-items:center;justify-content:space-between;gap:0;min-height:76px;margin:6px 0 4px;flex-wrap:nowrap;overflow:visible}.recognition-logo-slot{width:50%;height:76px;display:flex;align-items:center;flex:0 0 50%;min-width:0}.recognition-logo-slot:first-child{justify-content:flex-start}.recognition-logo-slot:last-child{justify-content:flex-end}.recognition-logo{display:block;width:76px;height:76px;max-width:76px;max-height:76px;flex:0 0 76px;object-fit:contain;object-position:center;background:transparent}.recognition-header{width:100%;max-width:100%;min-width:0;margin:5px 0 2px;line-height:1.3;overflow-wrap:anywhere}.recognition-header > div{max-width:100%;overflow-wrap:anywhere}
 .recognition-gov-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:1px}.recognition-department-heading{font:700 12px Georgia,serif;color:#173b64;letter-spacing:.35px;text-transform:uppercase;margin-bottom:3px}
 .recognition-division{font:italic 12px Georgia,serif;color:#40566f;margin-bottom:2px}
-.recognition-school{font:bold 19px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:.7px;margin:2px 0}
+.recognition-school{font:bold 19px Georgia,serif;color:#173b64;text-transform:uppercase;letter-spacing:.7px;margin:2px 0;width:100%;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 .recognition-address{font:italic 10px Arial,sans-serif;color:#526173;margin-top:2px}
 .recognition-divider{width:72%;border-top:1px solid #c9a34e;margin:15px auto 10px;position:relative;color:#a77b26}
 .recognition-divider span{position:relative;top:-12px;background:#fff8df;padding:0 12px}
 .recognition-kicker{font:30px Georgia,serif;color:#153d68;letter-spacing:2px;text-transform:uppercase}
 .recognition-subtitle{font:700 16px Arial,sans-serif;letter-spacing:5px;color:#a27725;margin:1px 0 12px}
 .recognition-award{font:14px Georgia,serif;color:#3d4b5d;margin:7px}
-.recognition-student{font:bold 30px Georgia,serif;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;max-width:90%}
+.recognition-student{font:bold 30px Georgia,serif;color:#143c68;border-bottom:1px solid #c49a43;padding:4px 25px 8px;margin:7px 0 9px;width:90%;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 .recognition-title{font:bold 20px Georgia,serif;color:#9a7023;margin:5px;text-transform:uppercase}
-.recognition-message{font:13px Georgia,serif;max-width:82%;line-height:1.5;margin:8px auto;color:#3d4652}.recognition-specialization{font-weight:700;color:#173b64;background:#f5e7b8;padding:1px 4px;border-radius:3px}
+.recognition-message{font:13px Georgia,serif;width:82%;max-width:82%;line-height:1.55;margin:10px auto;color:#3d4652;text-align:center;text-wrap:pretty;overflow-wrap:anywhere}.recognition-specialization{font-weight:700;color:#173b64;background:#f5e7b8;padding:1px 4px;border-radius:3px}
 .recognition-meta{font:12px Georgia,serif;max-width:86%;line-height:1.45;margin:7px auto;color:#4c5867;text-align:center}
-.recognition-signature{width:100%;display:flex;justify-content:center;gap:12%;margin-top:24px}
-.recognition-signature div{width:32%;border-top:1px solid #58616c;padding-top:7px}
+.recognition-signature{width:82%;max-width:82%;display:flex;justify-content:center;align-items:flex-start;gap:12%;margin:26px auto 0;text-align:center}
+.recognition-signature div{width:38%;min-width:0;border-top:1px solid #58616c;padding-top:7px;overflow-wrap:anywhere;text-align:center}
 .recognition-signature strong,.recognition-signature span{display:block;font:700 11px Arial,sans-serif;color:#27364a}
 .recognition-signature span{font-weight:400;margin-top:4px}
-.recognition-number{font:10px Arial,sans-serif;color:#6b5428;margin-top:7px;letter-spacing:.4px}.recognition-bottomline{margin-top:20px}
+.recognition-number{font:10px Arial,sans-serif;color:#6b5428;margin-top:7px;letter-spacing:.4px}.recognition-bottomline{width:100%;margin-top:20px;text-align:center;letter-spacing:1.5px;font-size:9px}
 .certificate-record-table th,.certificate-record-table td{padding:9px 8px;vertical-align:middle;text-align:left}.certificate-record-table td{font-size:13px}.certificate-record-table .action{white-space:nowrap}
 @media(max-width:700px){.certificate-record-table{min-width:760px}}
-@media(max-width:700px){.recognition-certificate{min-height:0;padding:9px}.recognition-frame{min-height:440px;padding:25px 16px 20px}.recognition-school{font-size:16px}.recognition-kicker{font-size:23px}.recognition-student{font-size:23px}.recognition-message{max-width:96%}.recognition-signature{gap:6%}.recognition-signature div{width:45%}}
+@media(max-width:700px){.recognition-certificate{min-height:0;padding:9px}.recognition-frame{min-height:440px;padding:25px 16px 20px}.recognition-school{font-size:16px}.recognition-kicker{font-size:23px}.recognition-student{font-size:23px}.recognition-message{width:96%;max-width:96%}.recognition-signature{width:96%;max-width:96%;gap:6%}.recognition-signature div{width:47%}}
 </style>
 <section id="certificatePage" class="page">
     <h2>Certificates of Recognition</h2>
