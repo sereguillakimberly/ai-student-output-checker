@@ -3903,8 +3903,27 @@ qbResetForm(); qbRender();
         "for earning the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
         defaultCitation
     ];
+    const previousGeneratedCitations = [
+        "In recognition of your exceptional academic achievement, consistent diligence, and commitment to excellence, you are hereby conferred the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "In recognition of your outstanding performance, commendable effort, and exemplary accomplishment, this distinction of {award}{periodClause}{schoolYearClause} is hereby conferred upon you.",
+        "In recognition of your remarkable progress, perseverance, and dedication to continuous learning, you are hereby honored as {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your excellent mastery and understanding of the subject, as demonstrated through your consistent effort and achievement, you are hereby recognized as {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your exemplary leadership, initiative, responsibility, and positive influence on your peers and school community, you are hereby conferred the {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your consistent attendance, punctuality, and commendable commitment to your learning responsibilities throughout the stated period, you are hereby awarded {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your noteworthy contribution, commendable dedication, and meaningful accomplishment, you are hereby granted {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your valuable contribution, dedication, and commendable participation in school activities and endeavors, this {award}{periodClause}{schoolYearClause} is respectfully conferred upon you.",
+        "In recognition of your commendable academic achievement, diligence, and consistent commitment to learning, you are hereby awarded the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "In recognition of your excellent academic achievement, perseverance, and sustained dedication to your studies, you are hereby awarded the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "In recognition of your exemplary academic excellence, exceptional perseverance, and outstanding dedication to learning, you are hereby awarded the distinction of {award}{averageClause}{periodClause}{schoolYearClause}.",
+        "In recognition of your integrity, respectfulness, responsibility, and consistent demonstration of positive values, you are hereby conferred the {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your athletic ability, sportsmanship, discipline, and outstanding contribution to school sports, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your creativity, artistic talent, cultural appreciation, and valuable contribution to school activities, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your journalistic skill, responsible communication, dedication, and contribution to campus journalism, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your curiosity, innovation, problem-solving ability, and meaningful contribution to science and technology activities, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}.",
+        "In recognition of your compassion, volunteerism, initiative, and meaningful service to the school and community, you are hereby honored with the award for {award}{periodClause}{schoolYearClause}."
+    ];
     function isGeneratedCitation(value) {
-        return legacyCitations.includes(value) || Object.values(citationTemplates).includes(value);
+        return legacyCitations.includes(value) || previousGeneratedCitations.includes(value) || Object.values(citationTemplates).includes(value);
     }
     function updateCitationForAward(force) {
         const field = $("certificateMessage");
