@@ -1398,7 +1398,7 @@ header { position:relative; padding-right:190px; }
     </div>
     <div class="card" id="certificateRegistryCard">
         <h3>3. Certificate Registry</h3>
-        <p class="muted">Certificates saved when you print are recorded here with a unique certificate number. Download an individual certificate or export the entire registry as a PDF. In the print window, choose <strong>Save as PDF</strong>. Records are stored in this browser for your teacher account.</p>
+        <p class="muted">Certificates saved when you print are recorded here with a unique certificate number. Download, reprint, or delete an individual certificate, or export the entire registry as a PDF. In the print window, choose <strong>Save as PDF</strong>. Records are stored in this browser for your teacher account.</p>
         <button type="button" class="action secondary" id="certificateDownloadAllButton">DOWNLOAD ALL CERTIFICATES AS PDF</button>
         <label for="certificateRegistrySearch">Search certificate records</label>
         <input id="certificateRegistrySearch" type="search" placeholder="Enter student name or certificate number">
@@ -4142,7 +4142,28 @@ qbResetForm(); qbRender();
                 ? "Best in " + record.details.certificateSubjectName
                 : record.details?.certificateAward;
             [record.certificateNumber,record.recipient?.name,savedAward,record.details?.certificateDate,record.details?.certificateSchoolYear].forEach(value=>{const cell=document.createElement("td");cell.textContent=value||"—";row.appendChild(cell);});
-            const actionCell=document.createElement("td"),downloadButton=document.createElement("button"),reprintButton=document.createElement("button");downloadButton.type="button";downloadButton.className="action secondary";downloadButton.textContent="DOWNLOAD PDF";downloadButton.addEventListener("click",()=>printRecords([record],true,"Download"));reprintButton.type="button";reprintButton.className="action secondary";reprintButton.textContent="REPRINT";reprintButton.addEventListener("click",()=>printRecords([record],true,"Reprint"));actionCell.append(downloadButton,reprintButton);row.appendChild(actionCell);host.appendChild(row);
+            const actionCell=document.createElement("td"),downloadButton=document.createElement("button"),reprintButton=document.createElement("button"),deleteButton=document.createElement("button");
+            downloadButton.type="button";downloadButton.className="action secondary";downloadButton.textContent="DOWNLOAD PDF";downloadButton.addEventListener("click",()=>printRecords([record],true,"Download"));
+            reprintButton.type="button";reprintButton.className="action secondary";reprintButton.textContent="REPRINT";reprintButton.addEventListener("click",()=>printRecords([record],true,"Reprint"));
+            deleteButton.type="button";deleteButton.className="action secondary";deleteButton.textContent="DELETE";deleteButton.setAttribute("aria-label","Delete certificate "+(record.certificateNumber||"record"));
+            deleteButton.style.color="#b91c1c";deleteButton.addEventListener("click",async()=>{
+                const label=record.certificateNumber||record.recipient?.name||"this certificate";
+                if(!window.confirm("Delete "+label+" from this browser's saved certificate registry? This cannot be undone."))return;
+                deleteButton.disabled=true;
+                try {
+                    const latest=await readRegistry();
+                    const remaining=latest.filter(item=>item.certificateNumber!==record.certificateNumber);
+                    if(remaining.length===latest.length){$("certificateRegistryStatus").textContent="This certificate record could not be found. The registry has been refreshed.";await renderRegistry();return;}
+                    await writeRegistry(remaining);
+                    await renderRegistry();
+                    $("certificateRegistryStatus").textContent="Certificate "+label+" was deleted from this browser's saved registry.";
+                } catch(error) {
+                    console.error("TEACHWISE certificate deletion:",error);
+                    $("certificateRegistryStatus").textContent="Could not delete this certificate. Please check browser storage and try again.";
+                    deleteButton.disabled=false;
+                }
+            });
+            actionCell.append(downloadButton,reprintButton,deleteButton);row.appendChild(actionCell);host.appendChild(row);
         });
         $("certificateRegistryStatus").textContent=all.length+" saved certificate record(s). The most recent 200 are retained in this browser.";
     }
