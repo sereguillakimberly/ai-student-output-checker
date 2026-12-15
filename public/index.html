@@ -4043,8 +4043,11 @@ qbResetForm(); qbRender();
         const shsSpecialization=track!=="Junior High School"&&strand
             ? "with a specialization in "+strand.replace(/^Specialized in /i,"")
             : "";
-        const contextParts=[grade?(grade+" student"):"student",section?("in Section "+section):"",track?(track==="Junior High School"?"at the Junior High School level":"under the "+track+" track"):""];
-        const studentContextHtml="You are a "+contextParts.map(escapeHtml).join(" ")+(shsSpecialization?", specializing in <strong class=\"recognition-specialization\">"+escapeHtml(strand.replace(/^Specialized in /i,""))+"</strong>":"")+".";
+        const learnerLevel=grade?grade+" learner":"learner";
+        const schoolSection=section?" of Section "+escapeHtml(section):"";
+        const academicTrack=track?(track==="Junior High School"?" at the Junior High School level":" under the "+escapeHtml(track)+" Track"):"";
+        const specializationText=shsSpecialization?", with a specialization in <strong class=\"recognition-specialization\">"+escapeHtml(strand.replace(/^Specialized in /i,""))+"</strong>":"";
+        const studentContextHtml="As a "+escapeHtml(learnerLevel)+schoolSection+academicTrack+specializationText+", you have demonstrated commitment to "+(shsSpecialization?"your chosen field of study":"your studies")+".";
         const awardLabel = effectiveAward === "Best in Subject"
             ? (val("certificateSubjectName") ? "Best in " + val("certificateSubjectName") : "Best in Subject")
             : (effectiveAward || "the stated recognition");
